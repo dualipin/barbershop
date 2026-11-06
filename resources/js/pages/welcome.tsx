@@ -1,7 +1,6 @@
 import { useState, useId } from 'react';
 import { Head, Link, usePage } from '@inertiajs/react';
-import { dashboard, login } from '@/routes';
-import { register } from '@/routes';
+import { dashboard, login, register } from '@/routes';
 import {
     Scissors,
     Clock,
@@ -12,7 +11,6 @@ import {
     User,
     ArrowRight,
     Check,
-    Coffee,
     CalendarCheck,
     Menu,
     X,
@@ -89,7 +87,7 @@ const SERVICES: Service[] = [
         duration: '80 min',
         price: 42,
         spec: 'Tratamiento insignia • Ritual integral',
-        description: 'El servicio insuperable del taller. Sesión completa de corte meticuloso seguido del ritual de afeitado o cuidado de barba con masaje capilar.',
+        description: 'El servicio insuperable del taller. Sesión completa de corte meticuloso seguido del ritual de afeitado con masaje capilar.',
         includes: [
             'Corte y desvanecido completo de precisión',
             'Ritual de toallas calientes y afeitado o perfilado',
@@ -125,20 +123,19 @@ const BARBERS: Barber[] = [
         experience: '8 años de oficio',
         specialty: 'Cortes texturizados, crop industrial y peinados de tijera',
         status: 'en_servicio',
-        quote: 'Entender la caída natural del cabello es la clave del corte que no pierde forma al día siguiente.',
+        quote: 'Entender la caída natural del cabello es la clave del corte que mantiene su forma.',
     },
 ];
 
 const HOURS = [
     { days: 'Lunes a Viernes', hours: '09:00 - 20:30', note: 'Jornada continua' },
-    { days: 'Sábados de Taller', hours: '08:30 - 18:30', note: 'Alta afluencia • Reserva requerida' },
-    { days: 'Domingos', hours: 'Cerrado', note: 'Mantenimiento y afilado de herramientas' },
+    { days: 'Sábados de Taller', hours: '08:30 - 18:30', note: 'Reserva previa recomendada' },
+    { days: 'Domingos', hours: 'Cerrado', note: 'Afilado y mantenimiento de instrumental' },
 ];
 
 export default function Welcome() {
     const { auth } = usePage().props as { auth?: { user?: { name: string; email: string } } };
 
-    const [selectedCategory, setSelectedCategory] = useState<'todos' | 'corte' | 'barba' | 'completo'>('todos');
     const [activeServiceId, setActiveServiceId] = useState<string>('experiencia-maestra');
     const [selectedBarberId, setSelectedBarberId] = useState<string>('mateo-hierro');
     const [bookingDate, setBookingDate] = useState<string>('2026-11-06');
@@ -147,10 +144,6 @@ export default function Welcome() {
 
     const bookingInputId = useId();
 
-    const filteredServices = selectedCategory === 'todos'
-        ? SERVICES
-        : SERVICES.filter((s) => s.category === selectedCategory);
-
     const activeService = SERVICES.find((s) => s.id === activeServiceId) ?? SERVICES[3];
     const activeBarber = BARBERS.find((b) => b.id === selectedBarberId) ?? BARBERS[0];
 
@@ -158,27 +151,21 @@ export default function Welcome() {
         <div className="min-h-screen bg-[#0e1013] text-[#e2e4e9] antialiased selection:bg-[#d97706] selection:text-[#0e1013]">
             <Head title="HIERRO & NAVAJA — Taller de Barbería Industrial" />
 
-            {/* Industrial Top Notification Bar */}
-            <div className="border-b border-[#242831] bg-[#14171d] px-4 py-2 text-xs font-mono tracking-wider text-[#9ba3af] tabular-nums">
+            {/* Top Operational Status Bar */}
+            <div className="border-b border-[#242831] bg-[#14171d] px-4 py-2 font-mono text-xs text-[#9ba3af] tabular-nums">
                 <div className="mx-auto flex max-w-7xl items-center justify-between">
-                    <div className="flex items-center gap-3">
-                        <span className="inline-flex items-center gap-1.5 font-bold uppercase tracking-wider text-[#f59e0b]">
-                            <span className="relative flex h-2 w-2">
-                                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#f59e0b] opacity-75"></span>
-                                <span className="relative inline-flex h-2 w-2 rounded-full bg-[#f59e0b]"></span>
-                            </span>
-                            TALLER OPERATIVO
+                    <div className="flex items-center gap-2">
+                        <span className="relative flex h-2 w-2">
+                            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#f59e0b] opacity-75"></span>
+                            <span className="relative inline-flex h-2 w-2 rounded-full bg-[#f59e0b]"></span>
                         </span>
-                        <span className="hidden sm:inline text-[#4a5263]">|</span>
-                        <span className="hidden sm:inline uppercase text-[#848d9d]">Sillones Belmont Calibrados</span>
-                        <span className="hidden md:inline text-[#4a5263]">|</span>
-                        <span className="hidden md:inline uppercase text-[#848d9d]">Esterilización UV y Acero 440C</span>
+                        <span className="font-bold uppercase tracking-wider text-[#f59e0b]">Taller Operativo</span>
+                        <span className="text-[#4a5263]">•</span>
+                        <span className="hidden sm:inline text-[#cbd5e1]">Atención con turno exclusivo</span>
                     </div>
-                    <div className="flex items-center gap-4">
-                        <span className="text-[#cbd5e1]">
-                            Citas del día:{' '}
-                            <strong className="font-bold text-[#f59e0b]">4 cupos disponibles</strong>
-                        </span>
+                    <div className="flex items-center gap-2 text-xs">
+                        <span className="text-[#848d9d]">Hoy:</span>
+                        <span className="font-bold text-[#f59e0b]">4 cupos disponibles</span>
                     </div>
                 </div>
             </div>
@@ -188,7 +175,7 @@ export default function Welcome() {
                 <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 sm:px-6 lg:px-8">
                     {/* Brand Identifier */}
                     <a href="#inicio" className="group flex items-center gap-3">
-                        <div className="flex h-11 w-11 items-center justify-center rounded-xs border border-[#3d4452] bg-[#1a1e26] text-[#f59e0b] shadow-[0_2px_8px_rgba(0,0,0,0.6)] transition-all duration-200 group-hover:border-[#f59e0b] group-hover:shadow-[0_4px_16px_rgba(245,158,11,0.2)]">
+                        <div className="flex h-10 w-10 items-center justify-center rounded-xs border border-[#3d4452] bg-[#1a1e26] text-[#f59e0b] transition-colors group-hover:border-[#f59e0b]">
                             <Scissors className="h-5 w-5 transform transition-transform group-hover:rotate-45" />
                         </div>
                         <div className="flex flex-col">
@@ -196,7 +183,7 @@ export default function Welcome() {
                                 HIERRO &amp; NAVAJA
                             </span>
                             <span className="font-mono text-[10px] tracking-widest text-[#848d9d]">
-                                ATELIER DE CORTE • EST. 2018
+                                ATELIER DE CORTE • BARCELONA
                             </span>
                         </div>
                     </a>
@@ -204,7 +191,7 @@ export default function Welcome() {
                     {/* Navigation Links */}
                     <nav className="hidden md:flex items-center gap-8 font-mono text-xs font-bold uppercase tracking-wider text-[#9ba3af]">
                         <a href="#servicios" className="transition-colors hover:text-[#f59e0b]">
-                            Servicios &amp; Tarifas
+                            Servicios
                         </a>
                         <a href="#ritual" className="transition-colors hover:text-[#f59e0b]">
                             El Ritual
@@ -213,14 +200,14 @@ export default function Welcome() {
                             Maestros
                         </a>
                         <a href="#reservar" className="transition-colors hover:text-[#f59e0b]">
-                            Agendar Turno
+                            Reservar
                         </a>
                         <a href="#taller" className="transition-colors hover:text-[#f59e0b]">
-                            Horarios &amp; Mapa
+                            Taller
                         </a>
                     </nav>
 
-                    {/* Auth & Quick Action CTAs */}
+                    {/* Auth & Actions */}
                     <div className="hidden sm:flex items-center gap-3">
                         {auth?.user ? (
                             <Link
@@ -240,7 +227,7 @@ export default function Welcome() {
                                 </Link>
                                 <Link
                                     href={register()}
-                                    className="inline-flex items-center gap-1.5 rounded-xs border border-[#d97706] bg-[#d97706] px-4 py-2 font-mono text-xs font-black uppercase tracking-wider text-[#0e1013] transition-all hover:bg-[#f59e0b] shadow-[0_2px_10px_rgba(217,119,6,0.3)]"
+                                    className="inline-flex items-center gap-1.5 rounded-xs border border-[#d97706] bg-[#d97706] px-4 py-2 font-mono text-xs font-black uppercase tracking-wider text-[#0e1013] transition-all hover:bg-[#f59e0b]"
                                 >
                                     Registrarse
                                     <ChevronRight className="h-3.5 w-3.5" />
@@ -283,7 +270,7 @@ export default function Welcome() {
                                 onClick={() => setMobileMenuOpen(false)}
                                 className="py-2 text-[#d1d5db] hover:text-[#f59e0b]"
                             >
-                                Nuestros Maestros
+                                Maestros del Taller
                             </a>
                             <a
                                 href="#reservar"
@@ -331,147 +318,52 @@ export default function Welcome() {
             </header>
 
             {/* HERO SECTION */}
-            <section id="inicio" className="relative overflow-hidden border-b border-[#242831] bg-[#0f1116] py-16 sm:py-24 lg:py-28">
-                {/* Structural Grid lines background overlay */}
-                <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 opacity-[0.035] [background-image:linear-gradient(to_right,#ffffff_1px,transparent_1px),linear-gradient(to_bottom,#ffffff_1px,transparent_1px)] [background-size:48px_48px]"
-                />
+            <section id="inicio" className="border-b border-[#242831] bg-[#0f1116] py-20 sm:py-28">
+                <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+                    <div className="max-w-3xl">
+                        <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl font-bold uppercase tracking-tight leading-[1.08] text-[#f9fafb] text-balance">
+                            Cortes de precisión y afeitado tradicional a navaja
+                        </h1>
 
-                <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-                    <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:items-center">
-                        {/* Hero Text Column (7 cols) */}
-                        <div className="lg:col-span-7">
-                            {/* Main Heading carries its own authoritative weight with Space Grotesk */}
-                            <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl font-bold uppercase tracking-tight leading-[1.08] text-[#f9fafb] text-balance">
-                                Cortes de precisión y afeitado tradicional a navaja
-                            </h1>
+                        <p className="mt-6 font-sans text-base sm:text-lg leading-relaxed text-[#9ca3af] text-pretty">
+                            Donde el acero templado, el vapor a 65°C y la destreza manual convergen. Forjamos el perfil de cada cliente con navaja libre, tijera japonesa al carbono y tratamientos botánicos diseñados para un estilo duradero.
+                        </p>
 
-                            <p className="mt-6 max-w-[62ch] font-sans text-base sm:text-lg leading-relaxed text-[#9ca3af] text-pretty">
-                                Donde el acero templado, el vapor a 65°C y la destreza manual convergen. Forjamos el perfil de cada cliente con navaja libre, tijera de acero al carbono japonés y tratamientos botánicos diseñados para un estilo duradero.
-                            </p>
+                        <div className="mt-8 flex flex-wrap items-center gap-4">
+                            <a
+                                href="#reservar"
+                                className="inline-flex items-center gap-2.5 rounded-xs border border-[#f59e0b] bg-[#f59e0b] px-6 py-3.5 font-mono text-xs sm:text-sm font-black uppercase tracking-wider text-[#0e1013] transition-all hover:bg-[#d97706]"
+                            >
+                                <CalendarCheck className="h-4 w-4" />
+                                Agendar Turno Online
+                            </a>
 
-                            {/* Primary Action Buttons */}
-                            <div className="mt-8 flex flex-wrap items-center gap-4">
-                                <a
-                                    href="#reservar"
-                                    className="inline-flex items-center gap-2.5 rounded-xs border border-[#f59e0b] bg-[#f59e0b] px-6 py-3.5 font-mono text-xs sm:text-sm font-black uppercase tracking-wider text-[#0e1013] shadow-[0_4px_16px_rgba(245,158,11,0.25)] transition-all hover:bg-[#d97706] hover:shadow-[0_6px_20px_rgba(217,119,6,0.35)]"
-                                >
-                                    <CalendarCheck className="h-4 w-4" />
-                                    Agendar Cita en Línea
-                                </a>
-
-                                <a
-                                    href="#servicios"
-                                    className="inline-flex items-center gap-2 rounded-xs border border-[#333a48] bg-[#181c25] px-6 py-3.5 font-mono text-xs sm:text-sm font-bold uppercase tracking-wider text-[#e2e4e9] transition-all hover:border-[#4b5568] hover:bg-[#202532] hover:text-white"
-                                >
-                                    Ver Carta de Servicios
-                                    <ArrowRight className="h-4 w-4 text-[#f59e0b]" />
-                                </a>
-                            </div>
-
-                            {/* Quick Metrics & Certifications Strip */}
-                            <div className="mt-12 grid grid-cols-2 gap-4 border-t border-[#232731] pt-8 sm:grid-cols-4">
-                                <div className="border-l border-[#f59e0b] pl-3">
-                                    <div className="font-mono text-2xl sm:text-3xl font-black tabular-nums text-[#f3f4f6]">100%</div>
-                                    <div className="font-mono text-[11px] uppercase tracking-wider text-[#8b94a5]">Navaja Libre</div>
-                                </div>
-                                <div className="border-l border-[#3d4554] pl-3">
-                                    <div className="font-mono text-2xl sm:text-3xl font-black tabular-nums text-[#f3f4f6]">65°C</div>
-                                    <div className="font-mono text-[11px] uppercase tracking-wider text-[#8b94a5]">Vapor Botánico</div>
-                                </div>
-                                <div className="border-l border-[#3d4554] pl-3">
-                                    <div className="font-mono text-2xl sm:text-3xl font-black tabular-nums text-[#f3f4f6]">440C</div>
-                                    <div className="font-mono text-[11px] uppercase tracking-wider text-[#8b94a5]">Acero Japonés</div>
-                                </div>
-                                <div className="border-l border-[#3d4554] pl-3">
-                                    <div className="font-mono text-2xl sm:text-3xl font-black tabular-nums text-[#f3f4f6]">4.9 ★</div>
-                                    <div className="font-mono text-[11px] uppercase tracking-wider text-[#8b94a5]">1,280 Reseñas</div>
-                                </div>
-                            </div>
+                            <a
+                                href="#servicios"
+                                className="inline-flex items-center gap-2 rounded-xs border border-[#333a48] bg-[#181c25] px-6 py-3.5 font-mono text-xs sm:text-sm font-bold uppercase tracking-wider text-[#e2e4e9] transition-all hover:border-[#4b5568] hover:bg-[#202532] hover:text-white"
+                            >
+                                Ver Servicios &amp; Tarifas
+                                <ArrowRight className="h-4 w-4 text-[#f59e0b]" />
+                            </a>
                         </div>
 
-                        {/* Hero Industrial Status Board / Card (5 cols) */}
-                        <div className="lg:col-span-5">
-                            <div className="rounded-xs border border-[#2b303d] bg-[#14171e] p-6 shadow-[0_8px_32px_rgba(0,0,0,0.7)]">
-                                {/* Plate Header with Industrial Screws Simulation */}
-                                <div className="flex items-center justify-between border-b border-[#252a36] pb-4">
-                                    <div className="flex items-center gap-2">
-                                        <div className="h-2 w-2 rounded-full bg-[#f59e0b]" />
-                                        <span className="font-mono text-xs font-bold uppercase tracking-wider text-[#f3f4f6]">
-                                            ORDEN DE TALLER HOY
-                                        </span>
-                                    </div>
-                                    <span className="font-mono text-[11px] tracking-wider tabular-nums text-[#717b8f]">REF #TB-2026</span>
-                                </div>
-
-                                {/* Active Barber Spotlight */}
-                                <div className="mt-5 rounded-xs border border-[#262b37] bg-[#1a1e27] p-4">
-                                    <div className="flex items-center justify-between">
-                                        <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#848ea1]">
-                                            MAESTRO DE GUARDIA
-                                        </span>
-                                        <span className="inline-flex items-center gap-1 rounded-xs bg-[#f59e0b]/15 px-2 py-0.5 font-mono text-[10px] font-bold tracking-wider text-[#f59e0b]">
-                                            ACTIVO EN SILLÓN 01
-                                        </span>
-                                    </div>
-                                    <div className="mt-2 flex items-center gap-3">
-                                        <div className="flex h-10 w-10 items-center justify-center rounded-xs bg-[#252a36] font-mono text-sm font-bold text-[#f59e0b]">
-                                            MR
-                                        </div>
-                                        <div>
-                                            <div className="font-display text-sm font-bold text-white">Mateo Roldán</div>
-                                            <div className="font-sans text-xs text-[#9aa3b2]">14 años • Especialista en Navaja Libre</div>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                {/* Next Appointment Slots Preview */}
-                                <div className="mt-4 space-y-2">
-                                    <div className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#848ea1]">
-                                        PRÓXIMOS TURNOS LIBRES (HOY)
-                                    </div>
-                                    <div className="grid grid-cols-3 gap-2">
-                                        <button
-                                            type="button"
-                                            onClick={() => {
-                                                setBookingTime('12:30');
-                                                window.location.hash = 'reservar';
-                                            }}
-                                            className="rounded-xs border border-[#2e3442] bg-[#1a1e27] py-2 text-center font-mono text-xs font-semibold tabular-nums text-[#f3f4f6] transition-all hover:border-[#f59e0b] hover:bg-[#252a36]"
-                                        >
-                                            12:30 PM
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onClick={() => {
-                                                setBookingTime('15:00');
-                                                window.location.hash = 'reservar';
-                                            }}
-                                            className="rounded-xs border border-[#2e3442] bg-[#1a1e27] py-2 text-center font-mono text-xs font-semibold tabular-nums text-[#f3f4f6] transition-all hover:border-[#f59e0b] hover:bg-[#252a36]"
-                                        >
-                                            15:00 PM
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onClick={() => {
-                                                setBookingTime('17:45');
-                                                window.location.hash = 'reservar';
-                                            }}
-                                            className="rounded-xs border border-[#2e3442] bg-[#1a1e27] py-2 text-center font-mono text-xs font-semibold tabular-nums text-[#f3f4f6] transition-all hover:border-[#f59e0b] hover:bg-[#252a36]"
-                                        >
-                                            17:45 PM
-                                        </button>
-                                    </div>
-                                </div>
-
-                                {/* Guarantee statement */}
-                                <div className="mt-5 flex items-start gap-3 rounded-xs border border-[#262c38] bg-[#101217] p-3 text-xs text-[#9aa3b2]">
-                                    <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#f59e0b]" />
-                                    <span className="font-sans leading-relaxed text-[#9aa3b2] text-pretty">
-                                        Garantía de acabado milimétrico: ajustamos cualquier detalle de tu corte sin costo durante los 4 días posteriores.
-                                    </span>
-                                </div>
+                        {/* Distilled Workshop Credentials Line */}
+                        <div className="mt-12 flex flex-wrap items-center gap-x-8 gap-y-3 border-t border-[#232731] pt-6 font-mono text-xs text-[#848d9d]">
+                            <div className="flex items-center gap-2">
+                                <span className="h-1.5 w-1.5 rounded-full bg-[#f59e0b]" />
+                                <span>Navaja Libre Tradicional</span>
+                            </div>
+                            <div className="flex items-center gap-2">
+                                <span className="h-1.5 w-1.5 rounded-full bg-[#f59e0b]" />
+                                <span>Vapor Botánico a 65°C</span>
+                            </div>
+                            <div className="flex items-center gap-2">
+                                <span className="h-1.5 w-1.5 rounded-full bg-[#f59e0b]" />
+                                <span>Instrumental Calibrado 440C</span>
+                            </div>
+                            <div className="flex items-center gap-2">
+                                <span className="h-1.5 w-1.5 rounded-full bg-[#f59e0b]" />
+                                <span>Garantía de Ajuste de 4 Días</span>
                             </div>
                         </div>
                     </div>
@@ -481,59 +373,33 @@ export default function Welcome() {
             {/* SERVICES & MANIFEST SECTION */}
             <section id="servicios" className="border-b border-[#242831] bg-[#111319] py-16 sm:py-24">
                 <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-                    {/* Section Header */}
-                    <div className="flex flex-col md:flex-row md:items-end md:justify-between">
-                        <div>
-                            <h2 className="font-display text-3xl sm:text-4xl font-bold uppercase tracking-tight leading-tight text-[#f9fafb] text-balance">
-                                Carta de Servicios &amp; Especificaciones
-                            </h2>
-                            <p className="mt-3 max-w-[65ch] font-sans text-base leading-relaxed text-[#9ba3af] text-pretty">
-                                Tarifas honestas sin costes ocultos. Cada servicio incluye lavado con agua purificada, toalla térmica y productos de grado profesional.
-                            </p>
-                        </div>
-
-                        {/* Category Filter Tabs */}
-                        <div className="mt-6 flex flex-wrap gap-2 md:mt-0">
-                            {[
-                                { key: 'todos', label: 'Todos los Trabajos' },
-                                { key: 'corte', label: 'Corte de Cabello' },
-                                { key: 'barba', label: 'Afeitado & Barba' },
-                                { key: 'completo', label: 'Ritual Completo' },
-                            ].map((tab) => (
-                                <button
-                                    key={tab.key}
-                                    type="button"
-                                    onClick={() => setSelectedCategory(tab.key as any)}
-                                    className={`rounded-xs border px-3 py-1.5 font-mono text-xs font-bold uppercase tracking-wider transition-all ${
-                                        selectedCategory === tab.key
-                                            ? 'border-[#f59e0b] bg-[#f59e0b] text-[#0e1013]'
-                                            : 'border-[#2f3544] bg-[#171a22] text-[#9ba3af] hover:border-[#424b5e] hover:text-[#e5e7eb]'
-                                    }`}
-                                >
-                                    {tab.label}
-                                </button>
-                            ))}
-                        </div>
+                    <div className="max-w-2xl">
+                        <h2 className="font-display text-3xl sm:text-4xl font-bold uppercase tracking-tight leading-tight text-[#f9fafb] text-balance">
+                            Carta de Servicios &amp; Tarifas
+                        </h2>
+                        <p className="mt-3 font-sans text-base leading-relaxed text-[#9ba3af] text-pretty">
+                            Tarifas honestas con todo incluido: toalla térmica, lavado y peinado. Selecciona un servicio para preparar tu cita.
+                        </p>
                     </div>
 
                     {/* Services Manifest Grid */}
                     <div className="mt-10 grid grid-cols-1 gap-6 lg:grid-cols-2">
-                        {filteredServices.map((service) => {
+                        {SERVICES.map((service) => {
                             const isSelected = activeServiceId === service.id;
                             return (
                                 <div
                                     key={service.id}
                                     onClick={() => setActiveServiceId(service.id)}
-                                    className={`group cursor-pointer rounded-xs border p-6 transition-all duration-200 ${
+                                    className={`cursor-pointer rounded-xs border p-6 transition-all duration-200 ${
                                         isSelected
-                                            ? 'border-[#f59e0b] bg-[#181c25] shadow-[0_4px_24px_rgba(0,0,0,0.5)]'
+                                            ? 'border-[#f59e0b] bg-[#181c25]'
                                             : 'border-[#262b37] bg-[#14171f] hover:border-[#384052] hover:bg-[#161a23]'
                                     }`}
                                 >
                                     <div className="flex items-start justify-between">
                                         <div>
                                             <div className="flex items-center gap-3">
-                                                <h3 className="font-display text-lg font-bold uppercase tracking-tight text-[#f3f4f6] text-balance group-hover:text-[#f59e0b]">
+                                                <h3 className="font-display text-lg font-bold uppercase tracking-tight text-[#f3f4f6] text-balance">
                                                     {service.name}
                                                 </h3>
                                                 {isSelected && (
@@ -560,15 +426,12 @@ export default function Welcome() {
                                         </div>
                                     </div>
 
-                                    <p className="mt-4 max-w-[60ch] font-sans text-sm leading-relaxed text-[#9ca3af] text-pretty">
+                                    <p className="mt-4 font-sans text-sm leading-relaxed text-[#9ca3af] text-pretty">
                                         {service.description}
                                     </p>
 
-                                    {/* Checklist of what's included */}
+                                    {/* Protocol items */}
                                     <div className="mt-5 space-y-2 border-t border-[#252a36] pt-4">
-                                        <div className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#828c9e]">
-                                            El protocolo incluye:
-                                        </div>
                                         {service.includes.map((item, idx) => (
                                             <div key={idx} className="flex items-start gap-2.5 font-sans text-xs sm:text-[13px] leading-relaxed text-[#cbd5e1] text-pretty">
                                                 <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#f59e0b]" />
@@ -577,14 +440,17 @@ export default function Welcome() {
                                         ))}
                                     </div>
 
-                                    {/* Action link */}
+                                    {/* Direct action */}
                                     <div className="mt-6 flex items-center justify-between border-t border-[#232733] pt-4">
                                         <a
                                             href="#reservar"
-                                            onClick={() => setActiveServiceId(service.id)}
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                setActiveServiceId(service.id);
+                                            }}
                                             className="inline-flex items-center gap-1.5 font-mono text-xs font-bold uppercase tracking-wider text-[#f59e0b] transition-colors hover:text-[#d97706]"
                                         >
-                                            Seleccionar para turno
+                                            Configurar en Turno
                                             <ChevronRight className="h-3.5 w-3.5" />
                                         </a>
                                         <span className="font-mono text-[10px] uppercase tracking-wider text-[#616a7c]">
@@ -598,15 +464,15 @@ export default function Welcome() {
                 </div>
             </section>
 
-            {/* THE RITUAL & TOOL ANATOMY */}
+            {/* THE RITUAL SECTION */}
             <section id="ritual" className="border-b border-[#242831] bg-[#0d0f14] py-16 sm:py-24">
                 <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-                    <div className="max-w-3xl">
+                    <div className="max-w-2xl">
                         <h2 className="font-display text-3xl sm:text-4xl font-bold uppercase tracking-tight leading-tight text-[#f9fafb] text-balance">
                             El Ritual de Navaja Libre
                         </h2>
-                        <p className="mt-3 max-w-[65ch] font-sans text-base leading-relaxed text-[#9ba3af] text-pretty">
-                            Un proceso riguroso en cuatro etapas donde cada paso prepara la piel, suaviza el folículo y asegura un rasurado sin irritación.
+                        <p className="mt-3 font-sans text-base leading-relaxed text-[#9ba3af] text-pretty">
+                            Cuatro etapas metódicas que preparan la piel, suavizan el folículo y garantizan un rasurado al ras sin irritación.
                         </p>
                     </div>
 
@@ -616,36 +482,36 @@ export default function Welcome() {
                             {
                                 step: 'ETAPA I',
                                 title: 'Preparación Térmica',
-                                temp: '65°C Vapor',
-                                desc: 'Aplicación de toalla caliente con aceites esenciales de eucalipto para abrir los poros y distender los músculos faciales.',
+                                spec: 'Toalla a 65°C',
+                                desc: 'Toalla caliente con aceites esenciales de eucalipto para abrir los poros y relajar la musculatura facial.',
                             },
                             {
                                 step: 'ETAPA II',
                                 title: 'Emulsión al Tejo',
-                                temp: 'Espuma Artesanal',
-                                desc: 'Creación de espuma tibia batida a mano con jabón botánico de grasa vegetal y brocha de pelo natural de tejón.',
+                                spec: 'Espuma Caliente',
+                                desc: 'Espuma densa batida a mano con jabón vegetal saponificado y brocha de pelo natural de tejón.',
                             },
                             {
                                 step: 'ETAPA III',
                                 title: 'Pase de Acero',
-                                temp: 'Ángulo a 30°',
-                                desc: 'Doble pasada con navaja desinfectada en autoclave: primero a favor del pelo, luego a contrapelo con tensión manual de piel.',
+                                spec: 'Ángulo a 30°',
+                                desc: 'Doble pasada con navaja desinfectada en autoclave: primero a favor del pelo, luego a contrapelo con tensión manual.',
                             },
                             {
                                 step: 'ETAPA IV',
                                 title: 'Cierre Mineral',
-                                temp: 'Toalla Helada',
-                                desc: 'Compresa fría para sellar folículos, bloque de alumbre hemostático y tónico sin alcohol para reparar la barrera cutánea.',
+                                spec: 'Toalla Fría',
+                                desc: 'Compresa fría para sellar poros, bloque de alumbre hemostático y tónico sin alcohol para reparar la barrera cutánea.',
                             },
                         ].map((item, idx) => (
                             <div
                                 key={idx}
-                                className="relative rounded-xs border border-[#262c37] bg-[#13161d] p-6 shadow-sm"
+                                className="rounded-xs border border-[#262c37] bg-[#13161d] p-6"
                             >
                                 <div className="flex items-center justify-between font-mono text-xs">
                                     <span className="font-bold uppercase tracking-wider text-[#f59e0b]">{item.step}</span>
                                     <span className="rounded-xs bg-[#1f242e] px-2 py-0.5 text-xs font-medium tabular-nums text-[#8b95a7]">
-                                        {item.temp}
+                                        {item.spec}
                                     </span>
                                 </div>
                                 <h3 className="mt-4 font-display text-base font-bold uppercase tracking-tight text-[#f3f4f6] text-balance">
@@ -658,58 +524,23 @@ export default function Welcome() {
                         ))}
                     </div>
 
-                    {/* Tool Blueprint Showcase */}
+                    {/* Technical Standards Bar */}
                     <div className="mt-12 rounded-xs border border-[#262b36] bg-[#12151c] p-6 sm:p-8">
-                        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-center">
-                            <div className="lg:col-span-5">
-                                <h3 className="font-display text-2xl sm:text-3xl font-bold uppercase tracking-tight text-white text-balance">
-                                    Navajas Forjadas &amp; Tijeras de Precisión
-                                </h3>
-                                <p className="mt-3 max-w-[60ch] font-sans text-sm leading-relaxed text-[#9ca3af] text-pretty">
-                                    No utilizamos cuchillas desechables genéricas ni tijeras industriales estándar. Nuestro instrumental es afilado sobre piedra al agua de grano 8000 y pulido en cuero de potro con pasta de cromo diamantada.
-                                </p>
-
-                                <div className="mt-6 space-y-3 font-mono text-xs text-[#cbd5e1]">
-                                    <div className="flex items-center justify-between border-b border-[#212631] pb-2">
-                                        <span className="text-[#848ea1]">Dureza del Acero:</span>
-                                        <span className="font-bold uppercase tabular-nums text-[#f59e0b]">Rockwell HRC 61-63</span>
-                                    </div>
-                                    <div className="flex items-center justify-between border-b border-[#212631] pb-2">
-                                        <span className="text-[#848ea1]">Método de Esterilización:</span>
-                                        <span className="font-bold uppercase tabular-nums text-[#f59e0b]">Autoclave Clase B (134°C)</span>
-                                    </div>
-                                    <div className="flex items-center justify-between border-b border-[#212631] pb-2">
-                                        <span className="text-[#848ea1]">Material de Cachas:</span>
-                                        <span className="font-bold uppercase text-[#f59e0b]">Madera de Ébano y Latón</span>
-                                    </div>
-                                </div>
+                        <div className="grid grid-cols-1 gap-6 sm:grid-cols-3 font-mono text-xs text-[#cbd5e1]">
+                            <div className="border-l border-[#f59e0b] pl-4">
+                                <span className="block text-[11px] uppercase tracking-wider text-[#848ea1]">Dureza del Acero</span>
+                                <span className="mt-1 block font-bold text-base text-white">Rockwell HRC 61-63</span>
+                                <span className="mt-0.5 block font-sans text-xs text-[#9aa3b3]">Afilado en piedra al agua grano 8000</span>
                             </div>
-
-                            <div className="lg:col-span-7">
-                                <div className="rounded-xs border border-[#282e3c] bg-[#171b23] p-6 font-mono text-xs text-[#9aa3b3]">
-                                    <div className="flex items-center justify-between border-b border-[#242936] pb-3 text-[11px] font-bold uppercase tracking-wider text-[#f59e0b]">
-                                        <span>DIAGRAMA TÉCNICO • SILLÓN HIDRÁULICO 01</span>
-                                        <span>EST. BARCELONA</span>
-                                    </div>
-                                    <div className="mt-4 grid grid-cols-2 gap-4">
-                                        <div className="rounded-xs border border-[#232833] bg-[#101319] p-3">
-                                            <div className="font-bold uppercase tracking-wider text-white">REPOSACABEZAS DUAL</div>
-                                            <div className="mt-1 font-sans text-[11px] leading-relaxed text-[#8a94a6] text-pretty">Alineación cervical a 45° para afeitado sin tensión en tráquea.</div>
-                                        </div>
-                                        <div className="rounded-xs border border-[#232833] bg-[#101319] p-3">
-                                            <div className="font-bold uppercase tracking-wider text-white">BOMBA HIDRÁULICA</div>
-                                            <div className="mt-1 font-sans text-[11px] leading-relaxed text-[#8a94a6] text-pretty">Pistón de aceite sellado con rotación 360° y freno perimetral.</div>
-                                        </div>
-                                        <div className="rounded-xs border border-[#232833] bg-[#101319] p-3">
-                                            <div className="font-bold uppercase tracking-wider text-white">CUERO ENVEJECIDO</div>
-                                            <div className="mt-1 font-sans text-[11px] leading-relaxed text-[#8a94a6] text-pretty">Tapicería de grano entero con costura reforzada en hilo encerado.</div>
-                                        </div>
-                                        <div className="rounded-xs border border-[#232833] bg-[#101319] p-3">
-                                            <div className="font-bold uppercase tracking-wider text-white">BASE DE FUNDICIÓN</div>
-                                            <div className="mt-1 font-sans text-[11px] leading-relaxed text-[#8a94a6] text-pretty">Hierro colado de 65 kg para estabilidad absoluta contra vibraciones.</div>
-                                        </div>
-                                    </div>
-                                </div>
+                            <div className="border-l border-[#f59e0b] pl-4">
+                                <span className="block text-[11px] uppercase tracking-wider text-[#848ea1]">Esterilización</span>
+                                <span className="mt-1 block font-bold text-base text-white">Autoclave Clase B (134°C)</span>
+                                <span className="mt-0.5 block font-sans text-xs text-[#9aa3b3]">Desinfección de grado quirúrgico</span>
+                            </div>
+                            <div className="border-l border-[#f59e0b] pl-4">
+                                <span className="block text-[11px] uppercase tracking-wider text-[#848ea1]">Atención</span>
+                                <span className="mt-1 block font-bold text-base text-white">Sillón Exclusivo</span>
+                                <span className="mt-0.5 block font-sans text-xs text-[#9aa3b3]">Sin doblar turnos ni esperas</span>
                             </div>
                         </div>
                     </div>
@@ -719,27 +550,25 @@ export default function Welcome() {
             {/* MASTER BARBERS ROSTER */}
             <section id="maestros" className="border-b border-[#242831] bg-[#101217] py-16 sm:py-24">
                 <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-                    <div className="flex flex-col md:flex-row md:items-end md:justify-between">
-                        <div>
-                            <h2 className="font-display text-3xl sm:text-4xl font-bold uppercase tracking-tight leading-tight text-[#f9fafb] text-balance">
-                                Los Maestros del Taller
-                            </h2>
-                            <p className="mt-3 max-w-[65ch] font-sans text-base leading-relaxed text-[#9ba3af] text-pretty">
-                                Profesionales dedicados al oficio tradicional con formación internacional en cortes clásicos, fades quirúrgicos y tratamientos capilares.
-                            </p>
-                        </div>
+                    <div className="max-w-2xl">
+                        <h2 className="font-display text-3xl sm:text-4xl font-bold uppercase tracking-tight leading-tight text-[#f9fafb] text-balance">
+                            Los Maestros del Taller
+                        </h2>
+                        <p className="mt-3 font-sans text-base leading-relaxed text-[#9ba3af] text-pretty">
+                            Profesionales formados en técnicas tradicionales de corte y afeitado. Haz clic en un maestro para asignarlo a tu cita.
+                        </p>
                     </div>
 
-                    <div className="mt-12 grid grid-cols-1 gap-8 md:grid-cols-3">
+                    <div className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-3">
                         {BARBERS.map((barber) => {
                             const isSelected = selectedBarberId === barber.id;
                             return (
                                 <div
                                     key={barber.id}
                                     onClick={() => setSelectedBarberId(barber.id)}
-                                    className={`group cursor-pointer rounded-xs border p-6 transition-all duration-200 ${
+                                    className={`cursor-pointer rounded-xs border p-6 transition-all duration-200 ${
                                         isSelected
-                                            ? 'border-[#f59e0b] bg-[#161a23] shadow-[0_4px_24px_rgba(0,0,0,0.6)]'
+                                            ? 'border-[#f59e0b] bg-[#161a23]'
                                             : 'border-[#262c37] bg-[#13151c] hover:border-[#384052] hover:bg-[#151821]'
                                     }`}
                                 >
@@ -758,13 +587,12 @@ export default function Welcome() {
                                         </span>
                                     </div>
 
-                                    {/* Barber Monogram Badge */}
                                     <div className="mt-5 flex items-center gap-4">
-                                        <div className="flex h-14 w-14 items-center justify-center rounded-xs border border-[#3b4353] bg-[#1f2430] font-mono text-lg font-black text-[#f59e0b] shadow-inner group-hover:border-[#f59e0b]">
+                                        <div className="flex h-12 w-12 items-center justify-center rounded-xs border border-[#3b4353] bg-[#1f2430] font-mono text-base font-black text-[#f59e0b]">
                                             {barber.name.split(' ').map((n) => n[0]).join('')}
                                         </div>
                                         <div>
-                                            <h3 className="font-display text-lg font-bold uppercase tracking-tight text-white group-hover:text-[#f59e0b]">
+                                            <h3 className="font-display text-base font-bold uppercase tracking-tight text-white">
                                                 {barber.name}
                                             </h3>
                                             <div className="font-mono text-xs text-[#828c9e]">{barber.role}</div>
@@ -773,25 +601,24 @@ export default function Welcome() {
 
                                     <div className="mt-5 border-t border-[#232834] pt-4">
                                         <div className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#7d8799]">
-                                            Especialidad Técnica:
+                                            Especialidad:
                                         </div>
                                         <p className="mt-1 font-sans text-xs leading-relaxed text-[#cbd5e1] text-pretty">
                                             {barber.specialty}
                                         </p>
                                     </div>
 
-                                    <blockquote className="mt-4 border-l border-[#f59e0b] pl-3.5 font-sans text-xs sm:text-[13px] italic leading-relaxed text-[#cbd5e1] text-pretty">
+                                    <blockquote className="mt-4 border-l border-[#f59e0b] pl-3.5 font-sans text-xs italic leading-relaxed text-[#cbd5e1] text-pretty">
                                         "{barber.quote}"
                                     </blockquote>
 
                                     <div className="mt-6">
-                                        <a
-                                            href="#reservar"
-                                            onClick={() => setSelectedBarberId(barber.id)}
-                                            className="block w-full rounded-xs border border-[#333a49] bg-[#1a1e27] py-2.5 text-center font-mono text-xs font-bold uppercase tracking-wider text-[#d1d5db] transition-all hover:border-[#f59e0b] hover:bg-[#f59e0b] hover:text-[#0e1013]"
-                                        >
-                                            Elegir a {barber.name.split(' ')[0]}
-                                        </a>
+                                        <div className="flex items-center justify-between border-t border-[#232834] pt-4">
+                                            <span className="font-mono text-xs font-bold uppercase tracking-wider text-[#f59e0b]">
+                                                {isSelected ? '✓ Maestro Asignado' : 'Asignar a Cita'}
+                                            </span>
+                                            <ChevronRight className="h-4 w-4 text-[#f59e0b]" />
+                                        </div>
                                     </div>
                                 </div>
                             );
@@ -803,13 +630,13 @@ export default function Welcome() {
             {/* INTERACTIVE APPOINTMENT SCHEDULER WIDGET */}
             <section id="reservar" className="border-b border-[#242831] bg-[#0c0e12] py-16 sm:py-24">
                 <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-                    <div className="rounded-xs border border-[#2c3240] bg-[#141720] p-6 shadow-[0_12px_40px_rgba(0,0,0,0.8)] sm:p-10">
+                    <div className="rounded-xs border border-[#2c3240] bg-[#141720] p-6 sm:p-10">
                         <div className="max-w-2xl">
                             <h2 className="font-display text-3xl sm:text-4xl font-bold uppercase tracking-tight leading-tight text-white text-balance">
-                                Agenda tu turno en el Taller
+                                Agenda tu Turno en el Taller
                             </h2>
-                            <p className="mt-2 max-w-[65ch] font-sans text-sm sm:text-base leading-relaxed text-[#9ba3af] text-pretty">
-                                Selecciona el servicio deseado, el maestro de tu preferencia y la fecha. Tu plaza quedará reservada de inmediato.
+                            <p className="mt-2 font-sans text-sm sm:text-base leading-relaxed text-[#9ba3af] text-pretty">
+                                Configuración directa: servicio, maestro y fecha. Sin costes ocultos.
                             </p>
                         </div>
 
@@ -899,8 +726,8 @@ export default function Welcome() {
                             <div className="lg:col-span-5">
                                 <div className="rounded-xs border border-[#2a303e] bg-[#181c26] p-6 text-sm">
                                     <div className="flex items-center justify-between border-b border-[#252a36] pb-3 font-mono text-xs font-bold uppercase tracking-wider text-[#f59e0b]">
-                                        <span>RESUMEN DE RESERVA</span>
-                                        <span>CONFIRMACIÓN INMEDIATA</span>
+                                        <span>Resumen del Turno</span>
+                                        <span>Confirmación Inmediata</span>
                                     </div>
 
                                     <div className="mt-4 space-y-3 font-mono text-xs">
@@ -930,7 +757,7 @@ export default function Welcome() {
                                         {auth?.user ? (
                                             <Link
                                                 href={dashboard()}
-                                                className="block w-full rounded-xs border border-[#f59e0b] bg-[#f59e0b] py-3.5 text-center font-mono text-xs sm:text-sm font-black uppercase tracking-wider text-[#0e1013] transition-all hover:bg-[#d97706] shadow-[0_4px_16px_rgba(245,158,11,0.3)]"
+                                                className="block w-full rounded-xs border border-[#f59e0b] bg-[#f59e0b] py-3.5 text-center font-mono text-xs sm:text-sm font-black uppercase tracking-wider text-[#0e1013] transition-all hover:bg-[#d97706]"
                                             >
                                                 Confirmar Reserva en mi Panel
                                             </Link>
@@ -938,7 +765,7 @@ export default function Welcome() {
                                             <div className="space-y-3">
                                                 <Link
                                                     href={register()}
-                                                    className="block w-full rounded-xs border border-[#f59e0b] bg-[#f59e0b] py-3.5 text-center font-mono text-xs sm:text-sm font-black uppercase tracking-wider text-[#0e1013] transition-all hover:bg-[#d97706] shadow-[0_4px_16px_rgba(245,158,11,0.3)]"
+                                                    className="block w-full rounded-xs border border-[#f59e0b] bg-[#f59e0b] py-3.5 text-center font-mono text-xs sm:text-sm font-black uppercase tracking-wider text-[#0e1013] transition-all hover:bg-[#d97706]"
                                                 >
                                                     Registrarse &amp; Confirmar Turno
                                                 </Link>
@@ -952,9 +779,9 @@ export default function Welcome() {
                                         )}
                                     </div>
 
-                                    <div className="mt-4 flex items-center justify-center gap-2 font-mono text-[10px] uppercase tracking-wider text-[#697385]">
-                                        <Coffee className="h-3.5 w-3.5 text-[#f59e0b]" />
-                                        <span>Café expreso o bourbon de bienvenida incluido</span>
+                                    <div className="mt-4 flex items-center justify-center gap-2 font-mono text-[11px] text-[#848ea1]">
+                                        <ShieldCheck className="h-3.5 w-3.5 text-[#f59e0b]" />
+                                        <span>Garantía de ajuste sin costo durante 4 días</span>
                                     </div>
                                 </div>
                             </div>
@@ -963,16 +790,16 @@ export default function Welcome() {
                 </div>
             </section>
 
-            {/* WORKSHOP DETAILS, PROTOCOLS & LOCATION */}
+            {/* WORKSHOP DETAILS & LOCATION */}
             <section id="taller" className="border-b border-[#242831] bg-[#101217] py-16 sm:py-24">
                 <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
                     <div className="grid grid-cols-1 gap-12 lg:grid-cols-12">
-                        {/* Hours & Address (6 cols) */}
-                        <div className="lg:col-span-6">
+                        {/* Hours & Address (7 cols) */}
+                        <div className="lg:col-span-7">
                             <h2 className="font-display text-3xl sm:text-4xl font-bold uppercase tracking-tight leading-tight text-white text-balance">
                                 Horarios &amp; Ubicación del Taller
                             </h2>
-                            <p className="mt-3 max-w-[60ch] font-sans text-sm sm:text-base leading-relaxed text-[#9ba3af] text-pretty">
+                            <p className="mt-3 font-sans text-sm sm:text-base leading-relaxed text-[#9ba3af] text-pretty">
                                 Ubicados en la nave industrial histórica rehabilitada. Estacionamiento privado disponible para clientes del taller.
                             </p>
 
@@ -1003,47 +830,38 @@ export default function Welcome() {
                             </div>
                         </div>
 
-                        {/* Workshop Protocols / Manifesto (6 cols) */}
-                        <div className="lg:col-span-6">
+                        {/* Workshop Standards (5 cols) */}
+                        <div className="lg:col-span-5">
                             <div className="rounded-xs border border-[#282e3c] bg-[#141720] p-6 sm:p-8">
                                 <h3 className="font-display text-xl sm:text-2xl font-bold uppercase tracking-tight text-white text-balance">
-                                    Los 4 Mandamientos del Taller
+                                    Compromiso del Taller
                                 </h3>
 
-                                <div className="mt-6 space-y-4">
+                                <div className="mt-6 space-y-4 font-sans text-xs sm:text-sm text-[#9aa3b3]">
                                     <div className="border-l border-[#f59e0b] pl-3.5">
                                         <strong className="block font-mono text-xs font-bold uppercase tracking-wider text-white">
-                                            1. Tiempo sin prisas
+                                            Tiempo sin prisas
                                         </strong>
-                                        <span className="mt-1 block font-sans text-xs leading-relaxed text-[#9aa3b3] text-pretty">
+                                        <span className="mt-1 block leading-relaxed text-pretty">
                                             No doblamos turnos. Tu cita te otorga el sillón y la atención absoluta del maestro barbero durante todo el bloque reservado.
                                         </span>
                                     </div>
 
                                     <div className="border-l border-[#3b4353] pl-3.5">
                                         <strong className="block font-mono text-xs font-bold uppercase tracking-wider text-white">
-                                            2. Esterilización quirúrgica
+                                            Esterilización en autoclave
                                         </strong>
-                                        <span className="mt-1 block font-sans text-xs leading-relaxed text-[#9aa3b3] text-pretty">
-                                            Cada navaja, peine y tijera pasa por desinfección química y esterilización por calor antes de tocar a un nuevo cliente.
+                                        <span className="mt-1 block leading-relaxed text-pretty">
+                                            Cada navaja, peine y tijera pasa por desinfección química y esterilización por calor a 134°C antes de tocar a un nuevo cliente.
                                         </span>
                                     </div>
 
                                     <div className="border-l border-[#3b4353] pl-3.5">
                                         <strong className="block font-mono text-xs font-bold uppercase tracking-wider text-white">
-                                            3. Materia prima pura
+                                            Fidelidad de corte
                                         </strong>
-                                        <span className="mt-1 block font-sans text-xs leading-relaxed text-[#9aa3b3] text-pretty">
-                                            Ceras de abeja orgánica, tónicos sin siliconas artificiales y jabones saponificados en frío que nutren la piel.
-                                        </span>
-                                    </div>
-
-                                    <div className="border-l border-[#3b4353] pl-3.5">
-                                        <strong className="block font-mono text-xs font-bold uppercase tracking-wider text-white">
-                                            4. Fidelidad de forma
-                                        </strong>
-                                        <span className="mt-1 block font-sans text-xs leading-relaxed text-[#9aa3b3] text-pretty">
-                                            Diseñamos cortes que tú mismo puedas peinar al despertar con mínima fricción en casa.
+                                        <span className="mt-1 block leading-relaxed text-pretty">
+                                            Diseñamos cortes estructurados que tú mismo puedas peinar con facilidad en tu día a día.
                                         </span>
                                     </div>
                                 </div>
@@ -1070,7 +888,7 @@ export default function Welcome() {
                             <a href="#servicios" className="hover:text-[#f59e0b] transition-colors">Servicios</a>
                             <a href="#ritual" className="hover:text-[#f59e0b] transition-colors">Ritual</a>
                             <a href="#maestros" className="hover:text-[#f59e0b] transition-colors">Maestros</a>
-                            <a href="#reservar" className="hover:text-[#f59e0b] transition-colors">Reservar Cita</a>
+                            <a href="#reservar" className="hover:text-[#f59e0b] transition-colors">Reservar</a>
                             <a href="#taller" className="hover:text-[#f59e0b] transition-colors">Ubicación</a>
                         </div>
 
