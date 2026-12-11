@@ -1,933 +1,704 @@
-import { useState, useId } from 'react';
 import { Head, Link, usePage } from '@inertiajs/react';
+import { Menu, X } from 'lucide-react';
+import { type FormEvent, useState } from 'react';
+import { toast } from 'sonner';
 import { dashboard, login, register } from '@/routes';
-import {
-    Scissors,
-    Clock,
-    MapPin,
-    Phone,
-    ShieldCheck,
-    ChevronRight,
-    User,
-    ArrowRight,
-    Check,
-    CalendarCheck,
-    Menu,
-    X,
-} from 'lucide-react';
 
-interface Service {
-    id: string;
-    name: string;
-    category: 'corte' | 'barba' | 'completo';
-    duration: string;
-    price: number;
-    spec: string;
-    description: string;
-    includes: string[];
+interface NavLinkItem {
+    label: string;
+    href: string;
 }
 
-interface Barber {
+interface ServiceItem {
     id: string;
     name: string;
-    role: string;
-    experience: string;
+    price: string;
+}
+
+interface BarberItem {
+    id: string;
+    name: string;
     specialty: string;
-    status: 'disponible' | 'en_servicio';
-    quote: string;
+    description: string;
+    image: string;
+    alt: string;
 }
 
-const SERVICES: Service[] = [
+interface ContactInfoItem {
+    label: string;
+    value: string;
+}
+
+interface BookingFormState {
+    nom: string;
+    ap: string;
+    am: string;
+    fn: string;
+    tel: string;
+    email: string;
+    dir: string;
+    corte: string;
+    bar: string;
+    fecha: string;
+    hr: string;
+}
+
+const NAV_LINKS: NavLinkItem[] = [
+    { label: 'Inicio', href: '#welcome' },
+    { label: 'Servicio', href: '#servicios' },
+    { label: 'Precios', href: '#precios' },
+    { label: 'Agendar Cita', href: '#cita' },
+];
+
+const SERVICES: ServiceItem[] = [
+    { id: 'corte', name: 'Corte', price: '$120' },
+    { id: 'tinder', name: 'Tinder', price: '$550' },
+    { id: 'domicilio', name: 'A domicilio', price: '$1200' },
+];
+
+const BARBERS: BarberItem[] = [
     {
-        id: 'corte-industrial',
-        name: 'Corte Taller & Precisión',
-        category: 'corte',
-        duration: '45 min',
-        price: 26,
-        spec: 'Acero al carbono 440C • Pulido de cuello',
-        description: 'Diagnóstico morfológico craneal, degradado milimétrico con máquina calibrada y acabado artesanal con tijera japonesa.',
-        includes: [
-            'Lavado con champú exfoliante de carbón activado',
-            'Corte estructurado y perfilado con navaja',
-            'Peinado térmico con cera mate de arcilla',
-        ],
+        id: 'barbero1',
+        name: 'Barbero 1',
+        specialty: 'Especialidad',
+        description: '"Descripción del barbero."',
+        image: '/images/jadhi/b1.jpg',
+        alt: 'Imagen del barbero 1',
     },
     {
-        id: 'afeitado-ritual',
-        name: 'Afeitado Clásico a Navaja Libre',
-        category: 'barba',
-        duration: '40 min',
-        price: 22,
-        spec: 'Navaja de filo barbero • Vapor a 65°C',
-        description: 'La experiencia tradicional del afeitado al vapor. Doble toalla caliente, espuma batida a brocha de tejón y afeitado en dos pasadas.',
-        includes: [
-            'Aceite preshave protector con notas de cedro',
-            'Espuma densa en caliente y navaja esterilizada',
-            'Compresa fría de mentol y piedra de alumbre mineral',
-        ],
+        id: 'barbero2',
+        name: 'Barbero 2',
+        specialty: 'Especialidad',
+        description: '"Descripción del barbero."',
+        image: '/images/jadhi/b2.jpg',
+        alt: 'Imagen del barbero 2',
     },
     {
-        id: 'esculpido-barba',
-        name: 'Esculpido y Alineación de Barba',
-        category: 'barba',
-        duration: '35 min',
-        price: 20,
-        spec: 'Geometría facial • Perfilado de pómulos',
-        description: 'Diseño arquitectónico de barba acorde a la mandíbula. Rebaje de volumen con máquina y definición quirúrgica de líneas con navaja.',
-        includes: [
-            'Marcación precisa de mejillas y cuello',
-            'Tratamiento térmico con bálsamo de karité',
-            'Cepillado con cerdas de jabalí y aceite nutritivo',
-        ],
-    },
-    {
-        id: 'experiencia-maestra',
-        name: 'La Forja Completa (Corte + Barba + Vapor)',
-        category: 'completo',
-        duration: '80 min',
-        price: 42,
-        spec: 'Tratamiento insignia • Ritual integral',
-        description: 'El servicio insuperable del taller. Sesión completa de corte meticuloso seguido del ritual de afeitado con masaje capilar.',
-        includes: [
-            'Corte y desvanecido completo de precisión',
-            'Ritual de toallas calientes y afeitado o perfilado',
-            'Masaje de cuello y cuero cabelludo con tónico revitalizante',
-            'Bebida artesanal de cortesía (café expreso o bourbon)',
-        ],
+        id: 'barbero3',
+        name: 'Barbero 3',
+        specialty: 'Especialidad',
+        description: '"Descripción del barbero."',
+        image: '/images/jadhi/b3.jpg',
+        alt: 'Imagen del barbero 3',
     },
 ];
 
-const BARBERS: Barber[] = [
-    {
-        id: 'mateo-hierro',
-        name: 'Mateo Roldán',
-        role: 'Maestro Barbero & Fundador',
-        experience: '14 años de oficio',
-        specialty: 'Fades clásicos y navaja libre tradicional',
-        status: 'disponible',
-        quote: 'Un corte no es moda pasajera; es la arquitectura que sostiene tu presencia.',
-    },
-    {
-        id: 'lucas-acero',
-        name: 'Lucas Varga',
-        role: 'Especialista en Geometría Facial',
-        experience: '9 años de oficio',
-        specialty: 'Esculpido de barbas densas y degradados razor-fade',
-        status: 'disponible',
-        quote: 'El filo de la navaja no perdona la duda: cada trazo debe ser certero y calibrado.',
-    },
-    {
-        id: 'diego-yunke',
-        name: 'Diego Morales',
-        role: 'Técnico de Estilo & Textura',
-        experience: '8 años de oficio',
-        specialty: 'Cortes texturizados, crop industrial y peinados de tijera',
-        status: 'en_servicio',
-        quote: 'Entender la caída natural del cabello es la clave del corte que mantiene su forma.',
-    },
+const CONTACT_INFO: ContactInfoItem[] = [
+    { label: 'Direccion', value: 'CD.PEMEX, CALLE DEL CENDI' },
+    { label: 'Telefono', value: '9361033091' },
+    { label: 'Horario', value: '9 a.m. A 6 p.m.' },
 ];
 
-const HOURS = [
-    { days: 'Lunes a Viernes', hours: '09:00 - 20:30', note: 'Jornada continua' },
-    { days: 'Sábados de Taller', hours: '08:30 - 18:30', note: 'Reserva previa recomendada' },
-    { days: 'Domingos', hours: 'Cerrado', note: 'Afilado y mantenimiento de instrumental' },
-];
+const INITIAL_FORM_STATE: BookingFormState = {
+    nom: '',
+    ap: '',
+    am: '',
+    fn: '',
+    tel: '',
+    email: '',
+    dir: '',
+    corte: '',
+    bar: '',
+    fecha: '',
+    hr: '',
+};
+
+const INPUT_CLASS =
+    'w-full border border-[#cf2d3a] bg-[#0e0e0e] px-4 py-3.5 text-sm text-white placeholder:text-[#8c8c8c] focus:ring-2 focus:ring-[#cf2d3a] focus:outline-none';
 
 export default function Welcome() {
-    const { auth } = usePage().props as { auth?: { user?: { name: string; email: string } } };
+    const { auth } = usePage().props;
+    const isAuthenticated = Boolean(auth?.user);
 
-    const [activeServiceId, setActiveServiceId] = useState<string>('experiencia-maestra');
-    const [selectedBarberId, setSelectedBarberId] = useState<string>('mateo-hierro');
-    const [bookingDate, setBookingDate] = useState<string>('2026-11-06');
-    const [bookingTime, setBookingTime] = useState<string>('11:00');
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+    const [formData, setFormData] =
+        useState<BookingFormState>(INITIAL_FORM_STATE);
 
-    const bookingInputId = useId();
+    const handleFieldChange = (
+        field: keyof BookingFormState,
+        value: string,
+    ) => {
+        setFormData((prev) => ({ ...prev, [field]: value }));
+    };
 
-    const activeService = SERVICES.find((s) => s.id === activeServiceId) ?? SERVICES[3];
-    const activeBarber = BARBERS.find((b) => b.id === selectedBarberId) ?? BARBERS[0];
+    const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+
+        if (!formData.corte) {
+            toast.error('Por favor seleccione un servicio.');
+            return;
+        }
+
+        if (!formData.bar) {
+            toast.error('Por favor seleccione un barbero.');
+            return;
+        }
+
+        const selectedService = SERVICES.find(
+            (service) => service.id === formData.corte,
+        );
+        const selectedBarber = BARBERS.find(
+            (barber) => barber.id === formData.bar,
+        );
+
+        toast.success(
+            `Cita agendada para ${formData.nom} ${formData.ap} (${selectedService?.name ?? formData.corte} con ${selectedBarber?.name ?? formData.bar}) el ${formData.fecha} a las ${formData.hr}.`,
+        );
+
+        setFormData(INITIAL_FORM_STATE);
+    };
 
     return (
-        <div className="min-h-screen bg-[#0e1013] text-[#e2e4e9] antialiased selection:bg-[#d97706] selection:text-[#0e1013]">
-            <Head title="HIERRO & NAVAJA — Taller de Barbería Industrial" />
+        <div className="min-h-screen scroll-smooth bg-[#1f1f1f] font-poppins text-[#afafaf] antialiased">
+            <Head title="Barberia Jadhi" />
 
-            {/* Top Operational Status Bar */}
-            <div className="border-b border-[#242831] bg-[#14171d] px-4 py-2 font-mono text-xs text-[#9ba3af] tabular-nums">
-                <div className="mx-auto flex max-w-7xl items-center justify-between">
-                    <div className="flex items-center gap-2">
-                        <span className="relative flex h-2 w-2">
-                            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#f59e0b] opacity-75"></span>
-                            <span className="relative inline-flex h-2 w-2 rounded-full bg-[#f59e0b]"></span>
-                        </span>
-                        <span className="font-bold uppercase tracking-wider text-[#f59e0b]">Taller Operativo</span>
-                        <span className="text-[#4a5263]">•</span>
-                        <span className="hidden sm:inline text-[#cbd5e1]">Atención con turno exclusivo</span>
-                    </div>
-                    <div className="flex items-center gap-2 text-xs">
-                        <span className="text-[#848d9d]">Hoy:</span>
-                        <span className="font-bold text-[#f59e0b]">4 cupos disponibles</span>
-                    </div>
-                </div>
-            </div>
+            {/* Header & Hero */}
+            <header className="relative flex min-h-screen flex-col justify-between overflow-hidden">
+                <img
+                    src="/images/jadhi/bg.jpg"
+                    alt=""
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 h-full w-full object-cover object-top"
+                />
+                <div className="pointer-events-none absolute inset-0 bg-black/45" />
 
-            {/* Main Navigation Header */}
-            <header className="sticky top-0 z-40 border-b border-[#262a34] bg-[#111317]/95 backdrop-blur-md">
-                <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 sm:px-6 lg:px-8">
-                    {/* Brand Identifier */}
-                    <a href="#inicio" className="group flex items-center gap-3">
-                        <div className="flex h-10 w-10 items-center justify-center rounded-xs border border-[#3d4452] bg-[#1a1e26] text-[#f59e0b] transition-colors group-hover:border-[#f59e0b]">
-                            <Scissors className="h-5 w-5 transform transition-transform group-hover:rotate-45" />
-                        </div>
-                        <div className="flex flex-col">
-                            <span className="font-display text-base font-bold tracking-wider text-[#f3f4f6]">
-                                HIERRO &amp; NAVAJA
-                            </span>
-                            <span className="font-mono text-[10px] tracking-widest text-[#848d9d]">
-                                ATELIER DE CORTE • BARCELONA
-                            </span>
-                        </div>
-                    </a>
-
-                    {/* Navigation Links */}
-                    <nav className="hidden md:flex items-center gap-8 font-mono text-xs font-bold uppercase tracking-wider text-[#9ba3af]">
-                        <a href="#servicios" className="transition-colors hover:text-[#f59e0b]">
-                            Servicios
+                {/* Top Navigation */}
+                <div className="relative z-20 mx-auto w-full max-w-[1200px] px-6 py-4">
+                    <div className="flex items-center justify-between">
+                        <a
+                            href="#"
+                            className="text-2xl font-extrabold text-[#cf2d3a] uppercase"
+                        >
+                            Jadhi
                         </a>
-                        <a href="#ritual" className="transition-colors hover:text-[#f59e0b]">
-                            El Ritual
-                        </a>
-                        <a href="#maestros" className="transition-colors hover:text-[#f59e0b]">
-                            Maestros
-                        </a>
-                        <a href="#reservar" className="transition-colors hover:text-[#f59e0b]">
-                            Reservar
-                        </a>
-                        <a href="#taller" className="transition-colors hover:text-[#f59e0b]">
-                            Taller
-                        </a>
-                    </nav>
 
-                    {/* Auth & Actions */}
-                    <div className="hidden sm:flex items-center gap-3">
-                        {auth?.user ? (
-                            <Link
-                                href={dashboard()}
-                                className="inline-flex items-center gap-2 rounded-xs border border-[#f59e0b] bg-[#f59e0b]/10 px-4 py-2 font-mono text-xs font-bold uppercase tracking-wider text-[#f59e0b] transition-all hover:bg-[#f59e0b] hover:text-[#0e1013]"
-                            >
-                                <User className="h-3.5 w-3.5" />
-                                Panel de {auth.user.name.split(' ')[0]}
-                            </Link>
-                        ) : (
-                            <>
-                                <Link
-                                    href={login()}
-                                    className="rounded-xs border border-[#323846] bg-[#161a22] px-3.5 py-2 font-mono text-xs font-bold uppercase tracking-wider text-[#d1d5db] transition-all hover:border-[#4b5568] hover:bg-[#202531] hover:text-white"
-                                >
-                                    Acceder
-                                </Link>
-                                <Link
-                                    href={register()}
-                                    className="inline-flex items-center gap-1.5 rounded-xs border border-[#d97706] bg-[#d97706] px-4 py-2 font-mono text-xs font-black uppercase tracking-wider text-[#0e1013] transition-all hover:bg-[#f59e0b]"
-                                >
-                                    Registrarse
-                                    <ChevronRight className="h-3.5 w-3.5" />
-                                </Link>
-                            </>
-                        )}
-                    </div>
+                        {/* Desktop Nav */}
+                        <nav className="hidden items-center gap-6 md:flex">
+                            <ul className="flex items-center gap-2">
+                                {NAV_LINKS.map((item) => (
+                                    <li key={item.href}>
+                                        <a
+                                            href={item.href}
+                                            className="block px-4 py-3 text-lg text-white transition-colors hover:text-[#cf2d3a]"
+                                        >
+                                            {item.label}
+                                        </a>
+                                    </li>
+                                ))}
+                            </ul>
 
-                    {/* Mobile Hamburger Button */}
-                    <button
-                        type="button"
-                        onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                        className="flex md:hidden h-10 w-10 items-center justify-center rounded-xs border border-[#323846] bg-[#181c24] text-[#d1d5db]"
-                        aria-label="Abrir menú"
-                    >
-                        {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-                    </button>
-                </div>
-
-                {/* Mobile Dropdown Nav */}
-                {mobileMenuOpen && (
-                    <div className="md:hidden border-t border-[#262a34] bg-[#14171d] px-4 py-5 font-mono text-xs uppercase tracking-wider">
-                        <div className="flex flex-col gap-4">
-                            <a
-                                href="#servicios"
-                                onClick={() => setMobileMenuOpen(false)}
-                                className="py-2 text-[#d1d5db] hover:text-[#f59e0b]"
-                            >
-                                Servicios &amp; Tarifas
-                            </a>
-                            <a
-                                href="#ritual"
-                                onClick={() => setMobileMenuOpen(false)}
-                                className="py-2 text-[#d1d5db] hover:text-[#f59e0b]"
-                            >
-                                El Ritual de Navaja
-                            </a>
-                            <a
-                                href="#maestros"
-                                onClick={() => setMobileMenuOpen(false)}
-                                className="py-2 text-[#d1d5db] hover:text-[#f59e0b]"
-                            >
-                                Maestros del Taller
-                            </a>
-                            <a
-                                href="#reservar"
-                                onClick={() => setMobileMenuOpen(false)}
-                                className="py-2 text-[#d1d5db] hover:text-[#f59e0b]"
-                            >
-                                Agendar Turno Online
-                            </a>
-                            <a
-                                href="#taller"
-                                onClick={() => setMobileMenuOpen(false)}
-                                className="py-2 text-[#d1d5db] hover:text-[#f59e0b]"
-                            >
-                                Horarios &amp; Ubicación
-                            </a>
-
-                            <div className="mt-3 flex flex-col gap-2 border-t border-[#2a2f3b] pt-4">
-                                {auth?.user ? (
+                            <div className="flex items-center gap-3">
+                                {isAuthenticated ? (
                                     <Link
                                         href={dashboard()}
-                                        className="w-full rounded-xs border border-[#f59e0b] bg-[#f59e0b] py-2.5 text-center font-bold uppercase tracking-wider text-[#0e1013]"
+                                        className="bg-[#D82E37] px-5 py-2.5 font-bebas text-lg tracking-widest text-white uppercase transition-colors hover:bg-[#b4272e]"
                                     >
-                                        Ir al Panel de Control
+                                        Panel
                                     </Link>
                                 ) : (
                                     <>
                                         <Link
                                             href={login()}
-                                            className="w-full rounded-xs border border-[#323846] bg-[#1c212b] py-2.5 text-center font-bold uppercase text-[#e2e4e9]"
+                                            className="px-4 py-2 text-base text-white transition-colors hover:text-[#cf2d3a]"
                                         >
-                                            Iniciar Sesión
+                                            Acceder
                                         </Link>
                                         <Link
                                             href={register()}
-                                            className="w-full rounded-xs border border-[#d97706] bg-[#d97706] py-2.5 text-center font-bold uppercase text-[#0e1013]"
+                                            className="bg-[#D82E37] px-5 py-2.5 font-bebas text-lg tracking-widest text-white uppercase transition-colors hover:bg-[#b4272e]"
                                         >
-                                            Crear Cuenta de Cliente
+                                            Registrarse
+                                        </Link>
+                                    </>
+                                )}
+                            </div>
+                        </nav>
+
+                        {/* Mobile Menu Button */}
+                        <button
+                            type="button"
+                            onClick={() => setMobileMenuOpen((prev) => !prev)}
+                            className="flex h-10 w-10 items-center justify-center rounded border border-white/20 bg-black/50 text-white transition-colors hover:border-[#cf2d3a] hover:text-[#cf2d3a] md:hidden"
+                            aria-label={
+                                mobileMenuOpen ? 'Cerrar menú' : 'Abrir menú'
+                            }
+                        >
+                            {mobileMenuOpen ? (
+                                <X className="h-5 w-5" />
+                            ) : (
+                                <Menu className="h-5 w-5" />
+                            )}
+                        </button>
+                    </div>
+
+                    {/* Mobile Dropdown Menu */}
+                    {mobileMenuOpen && (
+                        <div className="mt-3 rounded border border-white/10 bg-[#141414]/95 p-5 backdrop-blur-sm md:hidden">
+                            <ul className="flex flex-col gap-2">
+                                {NAV_LINKS.map((item) => (
+                                    <li key={item.href}>
+                                        <a
+                                            href={item.href}
+                                            onClick={() =>
+                                                setMobileMenuOpen(false)
+                                            }
+                                            className="block py-2 text-base text-white transition-colors hover:text-[#cf2d3a]"
+                                        >
+                                            {item.label}
+                                        </a>
+                                    </li>
+                                ))}
+                            </ul>
+
+                            <div className="mt-4 flex flex-col gap-2 border-t border-white/10 pt-4">
+                                {isAuthenticated ? (
+                                    <Link
+                                        href={dashboard()}
+                                        className="block bg-[#D82E37] py-2.5 text-center font-bebas text-lg tracking-widest text-white uppercase transition-colors hover:bg-[#b4272e]"
+                                    >
+                                        Panel
+                                    </Link>
+                                ) : (
+                                    <>
+                                        <Link
+                                            href={login()}
+                                            className="block border border-white/20 py-2.5 text-center text-sm font-medium text-white transition-colors hover:border-[#cf2d3a] hover:text-[#cf2d3a]"
+                                        >
+                                            Acceder
+                                        </Link>
+                                        <Link
+                                            href={register()}
+                                            className="block bg-[#D82E37] py-2.5 text-center font-bebas text-lg tracking-widest text-white uppercase transition-colors hover:bg-[#b4272e]"
+                                        >
+                                            Registrarse
                                         </Link>
                                     </>
                                 )}
                             </div>
                         </div>
-                    </div>
-                )}
-            </header>
-
-            {/* HERO SECTION */}
-            <section id="inicio" className="border-b border-[#242831] bg-[#0f1116] py-20 sm:py-28">
-                <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-                    <div className="max-w-3xl">
-                        <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl font-bold uppercase tracking-tight leading-[1.08] text-[#f9fafb] text-balance">
-                            Cortes de precisión y afeitado tradicional a navaja
-                        </h1>
-
-                        <p className="mt-6 font-sans text-base sm:text-lg leading-relaxed text-[#9ca3af] text-pretty">
-                            Donde el acero templado, el vapor a 65°C y la destreza manual convergen. Forjamos el perfil de cada cliente con navaja libre, tijera japonesa al carbono y tratamientos botánicos diseñados para un estilo duradero.
-                        </p>
-
-                        <div className="mt-8 flex flex-wrap items-center gap-4">
-                            <a
-                                href="#reservar"
-                                className="inline-flex items-center gap-2.5 rounded-xs border border-[#f59e0b] bg-[#f59e0b] px-6 py-3.5 font-mono text-xs sm:text-sm font-black uppercase tracking-wider text-[#0e1013] transition-all hover:bg-[#d97706]"
-                            >
-                                <CalendarCheck className="h-4 w-4" />
-                                Agendar Turno Online
-                            </a>
-
-                            <a
-                                href="#servicios"
-                                className="inline-flex items-center gap-2 rounded-xs border border-[#333a48] bg-[#181c25] px-6 py-3.5 font-mono text-xs sm:text-sm font-bold uppercase tracking-wider text-[#e2e4e9] transition-all hover:border-[#4b5568] hover:bg-[#202532] hover:text-white"
-                            >
-                                Ver Servicios &amp; Tarifas
-                                <ArrowRight className="h-4 w-4 text-[#f59e0b]" />
-                            </a>
-                        </div>
-
-                        {/* Distilled Workshop Credentials Line */}
-                        <div className="mt-12 flex flex-wrap items-center gap-x-8 gap-y-3 border-t border-[#232731] pt-6 font-mono text-xs text-[#848d9d]">
-                            <div className="flex items-center gap-2">
-                                <span className="h-1.5 w-1.5 rounded-full bg-[#f59e0b]" />
-                                <span>Navaja Libre Tradicional</span>
-                            </div>
-                            <div className="flex items-center gap-2">
-                                <span className="h-1.5 w-1.5 rounded-full bg-[#f59e0b]" />
-                                <span>Vapor Botánico a 65°C</span>
-                            </div>
-                            <div className="flex items-center gap-2">
-                                <span className="h-1.5 w-1.5 rounded-full bg-[#f59e0b]" />
-                                <span>Instrumental Calibrado 440C</span>
-                            </div>
-                            <div className="flex items-center gap-2">
-                                <span className="h-1.5 w-1.5 rounded-full bg-[#f59e0b]" />
-                                <span>Garantía de Ajuste de 4 Días</span>
-                            </div>
-                        </div>
-                    </div>
+                    )}
                 </div>
-            </section>
 
-            {/* SERVICES & MANIFEST SECTION */}
-            <section id="servicios" className="border-b border-[#242831] bg-[#111319] py-16 sm:py-24">
-                <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-                    <div className="max-w-2xl">
-                        <h2 className="font-display text-3xl sm:text-4xl font-bold uppercase tracking-tight leading-tight text-[#f9fafb] text-balance">
-                            Carta de Servicios &amp; Tarifas
-                        </h2>
-                        <p className="mt-3 font-sans text-base leading-relaxed text-[#9ba3af] text-pretty">
-                            Tarifas honestas con todo incluido: toalla térmica, lavado y peinado. Selecciona un servicio para preparar tu cita.
-                        </p>
-                    </div>
-
-                    {/* Services Manifest Grid */}
-                    <div className="mt-10 grid grid-cols-1 gap-6 lg:grid-cols-2">
-                        {SERVICES.map((service) => {
-                            const isSelected = activeServiceId === service.id;
-                            return (
-                                <div
-                                    key={service.id}
-                                    onClick={() => setActiveServiceId(service.id)}
-                                    className={`cursor-pointer rounded-xs border p-6 transition-all duration-200 ${
-                                        isSelected
-                                            ? 'border-[#f59e0b] bg-[#181c25]'
-                                            : 'border-[#262b37] bg-[#14171f] hover:border-[#384052] hover:bg-[#161a23]'
-                                    }`}
-                                >
-                                    <div className="flex items-start justify-between">
-                                        <div>
-                                            <div className="flex items-center gap-3">
-                                                <h3 className="font-display text-lg font-bold uppercase tracking-tight text-[#f3f4f6] text-balance">
-                                                    {service.name}
-                                                </h3>
-                                                {isSelected && (
-                                                    <span className="rounded-xs bg-[#f59e0b] px-1.5 py-0.5 font-mono text-[10px] font-black uppercase tracking-wider text-[#0e1013]">
-                                                        Seleccionado
-                                                    </span>
-                                                )}
-                                            </div>
-                                            <div className="mt-1.5 flex items-center gap-2 font-mono text-xs font-medium tabular-nums text-[#848ea0]">
-                                                <Clock className="h-3.5 w-3.5 text-[#f59e0b]" />
-                                                <span>{service.duration}</span>
-                                                <span className="text-[#4b5563]">•</span>
-                                                <span>{service.spec}</span>
-                                            </div>
-                                        </div>
-
-                                        <div className="text-right">
-                                            <span className="font-mono text-2xl sm:text-3xl font-black tabular-nums text-[#f59e0b]">
-                                                €{service.price}
-                                            </span>
-                                            <span className="block font-mono text-[10px] uppercase tracking-wider text-[#717b8f]">
-                                                IVA incluido
-                                            </span>
-                                        </div>
-                                    </div>
-
-                                    <p className="mt-4 font-sans text-sm leading-relaxed text-[#9ca3af] text-pretty">
-                                        {service.description}
-                                    </p>
-
-                                    {/* Protocol items */}
-                                    <div className="mt-5 space-y-2 border-t border-[#252a36] pt-4">
-                                        {service.includes.map((item, idx) => (
-                                            <div key={idx} className="flex items-start gap-2.5 font-sans text-xs sm:text-[13px] leading-relaxed text-[#cbd5e1] text-pretty">
-                                                <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#f59e0b]" />
-                                                <span>{item}</span>
-                                            </div>
-                                        ))}
-                                    </div>
-
-                                    {/* Direct action */}
-                                    <div className="mt-6 flex items-center justify-between border-t border-[#232733] pt-4">
-                                        <a
-                                            href="#reservar"
-                                            onClick={(e) => {
-                                                e.stopPropagation();
-                                                setActiveServiceId(service.id);
-                                            }}
-                                            className="inline-flex items-center gap-1.5 font-mono text-xs font-bold uppercase tracking-wider text-[#f59e0b] transition-colors hover:text-[#d97706]"
-                                        >
-                                            Configurar en Turno
-                                            <ChevronRight className="h-3.5 w-3.5" />
-                                        </a>
-                                        <span className="font-mono text-[10px] uppercase tracking-wider text-[#616a7c]">
-                                            Sillón individual
-                                        </span>
-                                    </div>
-                                </div>
-                            );
-                        })}
-                    </div>
+                {/* Hero Center Content */}
+                <div className="relative z-10 mx-auto w-full max-w-[1200px] px-6 py-12 text-center">
+                    <h1 className="pt-5 font-bebas text-7xl leading-none tracking-[5px] text-[#cf2d3a] uppercase sm:text-8xl lg:text-[110px]">
+                        Barberia
+                    </h1>
+                    <span className="mt-2 block font-bebas text-4xl tracking-[5px] text-[#cf2d3a] uppercase sm:text-[50px]">
+                        JADHI
+                    </span>
+                    <p className="mx-auto my-6 max-w-2xl text-base text-[#afafaf] sm:text-lg">
+                        Descubre tu Estilo en Barbería Jadhi: Donde la Tradición
+                        se Encuentra con la Modernidad
+                    </p>
+                    <a
+                        href="#welcome"
+                        className="mt-2 inline-block bg-[#D82E37] px-7 py-3 font-bebas text-xl tracking-[2px] text-white uppercase transition-colors hover:bg-[#b4272e]"
+                    >
+                        Informacion
+                    </a>
                 </div>
-            </section>
 
-            {/* THE RITUAL SECTION */}
-            <section id="ritual" className="border-b border-[#242831] bg-[#0d0f14] py-16 sm:py-24">
-                <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-                    <div className="max-w-2xl">
-                        <h2 className="font-display text-3xl sm:text-4xl font-bold uppercase tracking-tight leading-tight text-[#f9fafb] text-balance">
-                            El Ritual de Navaja Libre
-                        </h2>
-                        <p className="mt-3 font-sans text-base leading-relaxed text-[#9ba3af] text-pretty">
-                            Cuatro etapas metódicas que preparan la piel, suavizan el folículo y garantizan un rasurado al ras sin irritación.
-                        </p>
-                    </div>
-
-                    {/* Sequential Process Steps */}
-                    <div className="mt-12 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-                        {[
-                            {
-                                step: 'ETAPA I',
-                                title: 'Preparación Térmica',
-                                spec: 'Toalla a 65°C',
-                                desc: 'Toalla caliente con aceites esenciales de eucalipto para abrir los poros y relajar la musculatura facial.',
-                            },
-                            {
-                                step: 'ETAPA II',
-                                title: 'Emulsión al Tejo',
-                                spec: 'Espuma Caliente',
-                                desc: 'Espuma densa batida a mano con jabón vegetal saponificado y brocha de pelo natural de tejón.',
-                            },
-                            {
-                                step: 'ETAPA III',
-                                title: 'Pase de Acero',
-                                spec: 'Ángulo a 30°',
-                                desc: 'Doble pasada con navaja desinfectada en autoclave: primero a favor del pelo, luego a contrapelo con tensión manual.',
-                            },
-                            {
-                                step: 'ETAPA IV',
-                                title: 'Cierre Mineral',
-                                spec: 'Toalla Fría',
-                                desc: 'Compresa fría para sellar poros, bloque de alumbre hemostático y tónico sin alcohol para reparar la barrera cutánea.',
-                            },
-                        ].map((item, idx) => (
-                            <div
-                                key={idx}
-                                className="rounded-xs border border-[#262c37] bg-[#13161d] p-6"
-                            >
-                                <div className="flex items-center justify-between font-mono text-xs">
-                                    <span className="font-bold uppercase tracking-wider text-[#f59e0b]">{item.step}</span>
-                                    <span className="rounded-xs bg-[#1f242e] px-2 py-0.5 text-xs font-medium tabular-nums text-[#8b95a7]">
-                                        {item.spec}
-                                    </span>
-                                </div>
-                                <h3 className="mt-4 font-display text-base font-bold uppercase tracking-tight text-[#f3f4f6] text-balance">
-                                    {item.title}
+                {/* Bottom Contact Info Bar */}
+                <div className="relative z-10 mx-auto w-full max-w-[1200px] px-6 pb-10">
+                    <div className="grid grid-cols-1 gap-6 text-center md:grid-cols-3">
+                        {CONTACT_INFO.map((info) => (
+                            <div key={info.label}>
+                                <h3 className="font-bebas text-xl tracking-[3px] text-[#cf2d3a] uppercase">
+                                    {info.label}
                                 </h3>
-                                <p className="mt-2 font-sans text-xs sm:text-sm leading-relaxed text-[#9aa3b2] text-pretty">
-                                    {item.desc}
+                                <p className="mt-1 text-lg text-white uppercase sm:text-xl">
+                                    {info.value}
                                 </p>
                             </div>
                         ))}
                     </div>
+                </div>
+            </header>
 
-                    {/* Technical Standards Bar */}
-                    <div className="mt-12 rounded-xs border border-[#262b36] bg-[#12151c] p-6 sm:p-8">
-                        <div className="grid grid-cols-1 gap-6 sm:grid-cols-3 font-mono text-xs text-[#cbd5e1]">
-                            <div className="border-l border-[#f59e0b] pl-4">
-                                <span className="block text-[11px] uppercase tracking-wider text-[#848ea1]">Dureza del Acero</span>
-                                <span className="mt-1 block font-bold text-base text-white">Rockwell HRC 61-63</span>
-                                <span className="mt-0.5 block font-sans text-xs text-[#9aa3b3]">Afilado en piedra al agua grano 8000</span>
-                            </div>
-                            <div className="border-l border-[#f59e0b] pl-4">
-                                <span className="block text-[11px] uppercase tracking-wider text-[#848ea1]">Esterilización</span>
-                                <span className="mt-1 block font-bold text-base text-white">Autoclave Clase B (134°C)</span>
-                                <span className="mt-0.5 block font-sans text-xs text-[#9aa3b3]">Desinfección de grado quirúrgico</span>
-                            </div>
-                            <div className="border-l border-[#f59e0b] pl-4">
-                                <span className="block text-[11px] uppercase tracking-wider text-[#848ea1]">Atención</span>
-                                <span className="mt-1 block font-bold text-base text-white">Sillón Exclusivo</span>
-                                <span className="mt-0.5 block font-sans text-xs text-[#9aa3b3]">Sin doblar turnos ni esperas</span>
-                            </div>
-                        </div>
-                    </div>
+            {/* Welcome Section */}
+            <section
+                id="welcome"
+                className="flex flex-col lg:min-h-screen lg:flex-row"
+            >
+                <div className="relative min-h-[340px] overflow-hidden lg:w-1/2">
+                    <img
+                        src="/images/jadhi/a1.jpg"
+                        alt="Barbería Jadhi"
+                        className="absolute inset-0 h-full w-full object-cover object-center"
+                    />
+                </div>
+                <div className="flex flex-col justify-center bg-[#191919] px-8 py-16 sm:px-16 lg:w-1/2 lg:px-20 xl:px-28">
+                    <h2 className="font-bebas text-5xl leading-[1.05] text-white uppercase sm:text-7xl lg:text-[84px]">
+                        Bienvenidos a la Barberia
+                    </h2>
+                    <p className="mt-6 text-base font-medium text-[#cf2d3a]">
+                        &ldquo;Estilo que habla por sí mismo, solo en nuestra
+                        barbería.&rdquo;
+                    </p>
+                    <p className="mt-4 text-base leading-relaxed text-[#afafaf]">
+                        ¡Bienvenido a nuestro oasis de estilo! Donde cada corte
+                        cuenta una historia. Estilo que habla por sí mismo, solo
+                        en nuestra JADHI.
+                    </p>
                 </div>
             </section>
 
-            {/* MASTER BARBERS ROSTER */}
-            <section id="maestros" className="border-b border-[#242831] bg-[#101217] py-16 sm:py-24">
-                <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-                    <div className="max-w-2xl">
-                        <h2 className="font-display text-3xl sm:text-4xl font-bold uppercase tracking-tight leading-tight text-[#f9fafb] text-balance">
-                            Los Maestros del Taller
-                        </h2>
-                        <p className="mt-3 font-sans text-base leading-relaxed text-[#9ba3af] text-pretty">
-                            Profesionales formados en técnicas tradicionales de corte y afeitado. Haz clic en un maestro para asignarlo a tu cita.
-                        </p>
-                    </div>
+            {/* Services Section */}
+            <main
+                id="servicios"
+                className="mx-auto max-w-[1200px] px-6 py-24 text-center"
+            >
+                <div className="flex flex-col items-center">
+                    <h2 className="font-bebas text-5xl leading-none text-white uppercase sm:text-7xl lg:text-[84px]">
+                        Nuestros productos y servicios
+                    </h2>
+                    <hr className="mx-auto my-5 w-20 border-t-2 border-[#cf2d3a]" />
+                    <p className="max-w-2xl text-base leading-relaxed text-[#afafaf]">
+                        Descubre la esencia de un estilo auténtico en JADHI. Más
+                        que cortes de cabello, ofrecemos una experiencia única,
+                        donde cada detalle cuenta.
+                    </p>
+                </div>
 
-                    <div className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-3">
-                        {BARBERS.map((barber) => {
-                            const isSelected = selectedBarberId === barber.id;
-                            return (
-                                <div
-                                    key={barber.id}
-                                    onClick={() => setSelectedBarberId(barber.id)}
-                                    className={`cursor-pointer rounded-xs border p-6 transition-all duration-200 ${
-                                        isSelected
-                                            ? 'border-[#f59e0b] bg-[#161a23]'
-                                            : 'border-[#262c37] bg-[#13151c] hover:border-[#384052] hover:bg-[#151821]'
-                                    }`}
+                <div className="my-12 grid grid-cols-1 gap-5 md:grid-cols-3">
+                    {SERVICES.map((service) => (
+                        <div
+                            key={service.id}
+                            className="flex items-center justify-center rounded-[15px] border border-transparent bg-[#070707] p-12 transition-colors hover:border-[#cf2d3a]/60"
+                        >
+                            <h3 className="font-bebas text-3xl tracking-[3px] text-white uppercase">
+                                {service.name}
+                            </h3>
+                        </div>
+                    ))}
+                </div>
+
+                <a
+                    href="#cita"
+                    className="inline-block bg-[#D82E37] px-7 py-3 font-bebas text-xl tracking-[2px] text-white uppercase transition-colors hover:bg-[#b4272e]"
+                >
+                    Informacion
+                </a>
+            </main>
+
+            {/* Price List Section */}
+            <section id="precios" className="flex flex-col lg:flex-row">
+                <div className="flex flex-col justify-center bg-[#191919] px-8 py-16 sm:px-16 lg:w-1/2 lg:px-20 xl:px-28">
+                    <h2 className="font-bebas text-5xl leading-[1.05] text-white uppercase sm:text-7xl lg:text-[84px]">
+                        Lista de precios
+                    </h2>
+                    <p className="mt-5 text-base leading-relaxed text-[#afafaf]">
+                        Descubre la calidad y la atención experta que define a
+                        nuestra barbería. Precios que reflejan la excelencia,
+                        porque tu imagen merece lo mejor.
+                    </p>
+
+                    <table className="my-10 w-full max-w-md border-collapse text-left">
+                        <tbody>
+                            {SERVICES.map((service) => (
+                                <tr
+                                    key={service.id}
+                                    className="border-b border-[#afafaf]/60"
                                 >
-                                    <div className="flex items-center justify-between">
-                                        <span className="font-mono text-xs font-bold uppercase tracking-wider tabular-nums text-[#f59e0b]">
-                                            {barber.experience}
-                                        </span>
-                                        <span
-                                            className={`rounded-xs px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider ${
-                                                barber.status === 'disponible'
-                                                    ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
-                                                    : 'bg-amber-500/15 text-amber-400 border border-amber-500/30'
-                                            }`}
-                                        >
-                                            {barber.status === 'disponible' ? 'Sillón Libre' : 'En Servicio'}
-                                        </span>
-                                    </div>
+                                    <th className="py-4 font-semibold text-white">
+                                        {service.name}
+                                    </th>
+                                    <td className="py-4 text-right font-semibold text-[#cf2d3a]">
+                                        {service.price}
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
 
-                                    <div className="mt-5 flex items-center gap-4">
-                                        <div className="flex h-12 w-12 items-center justify-center rounded-xs border border-[#3b4353] bg-[#1f2430] font-mono text-base font-black text-[#f59e0b]">
-                                            {barber.name.split(' ').map((n) => n[0]).join('')}
-                                        </div>
-                                        <div>
-                                            <h3 className="font-display text-base font-bold uppercase tracking-tight text-white">
-                                                {barber.name}
-                                            </h3>
-                                            <div className="font-mono text-xs text-[#828c9e]">{barber.role}</div>
-                                        </div>
-                                    </div>
-
-                                    <div className="mt-5 border-t border-[#232834] pt-4">
-                                        <div className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#7d8799]">
-                                            Especialidad:
-                                        </div>
-                                        <p className="mt-1 font-sans text-xs leading-relaxed text-[#cbd5e1] text-pretty">
-                                            {barber.specialty}
-                                        </p>
-                                    </div>
-
-                                    <blockquote className="mt-4 border-l border-[#f59e0b] pl-3.5 font-sans text-xs italic leading-relaxed text-[#cbd5e1] text-pretty">
-                                        "{barber.quote}"
-                                    </blockquote>
-
-                                    <div className="mt-6">
-                                        <div className="flex items-center justify-between border-t border-[#232834] pt-4">
-                                            <span className="font-mono text-xs font-bold uppercase tracking-wider text-[#f59e0b]">
-                                                {isSelected ? '✓ Maestro Asignado' : 'Asignar a Cita'}
-                                            </span>
-                                            <ChevronRight className="h-4 w-4 text-[#f59e0b]" />
-                                        </div>
-                                    </div>
-                                </div>
-                            );
-                        })}
+                    <div>
+                        <a
+                            href="#cita"
+                            className="inline-block bg-[#D82E37] px-7 py-3 font-bebas text-xl tracking-[2px] text-white uppercase transition-colors hover:bg-[#b4272e]"
+                        >
+                            Informacion
+                        </a>
                     </div>
+                </div>
+                <div className="relative min-h-[340px] overflow-hidden lg:w-1/2">
+                    <img
+                        src="/images/jadhi/a2.jpg"
+                        alt="Lista de precios Barbería Jadhi"
+                        className="absolute inset-0 h-full w-full object-cover object-center"
+                    />
                 </div>
             </section>
 
-            {/* INTERACTIVE APPOINTMENT SCHEDULER WIDGET */}
-            <section id="reservar" className="border-b border-[#242831] bg-[#0c0e12] py-16 sm:py-24">
-                <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-                    <div className="rounded-xs border border-[#2c3240] bg-[#141720] p-6 sm:p-10">
-                        <div className="max-w-2xl">
-                            <h2 className="font-display text-3xl sm:text-4xl font-bold uppercase tracking-tight leading-tight text-white text-balance">
-                                Agenda tu Turno en el Taller
-                            </h2>
-                            <p className="mt-2 font-sans text-sm sm:text-base leading-relaxed text-[#9ba3af] text-pretty">
-                                Configuración directa: servicio, maestro y fecha. Sin costes ocultos.
+            {/* Barbers Section */}
+            <section
+                id="personal"
+                className="mx-auto max-w-[1200px] px-6 py-24 text-center"
+            >
+                <div className="flex flex-col items-center">
+                    <h2 className="font-bebas text-5xl leading-none text-white uppercase sm:text-7xl lg:text-[84px]">
+                        Nuestros barberos
+                    </h2>
+                    <hr className="mx-auto my-5 w-20 border-t-2 border-[#cf2d3a]" />
+                    <p className="max-w-3xl text-base leading-relaxed text-[#afafaf]">
+                        Confía en manos expertas, confía en nuestros barberos.
+                        Donde la destreza se encuentra con la creatividad, cada
+                        corte es una obra maestra. Descubre el arte de la
+                        barbería con nuestros profesionales apasionados. Estilo,
+                        precisión y atención personalizada, porque tu imagen
+                        merece lo mejor.
+                    </p>
+                </div>
+
+                <div className="mt-12 grid grid-cols-1 gap-8 md:grid-cols-3">
+                    {BARBERS.map((barber) => (
+                        <div key={barber.id} className="text-center">
+                            <img
+                                src={barber.image}
+                                alt={barber.alt}
+                                className="mx-auto mb-6 h-[250px] w-[250px] rounded-[15px] object-cover"
+                            />
+                            <h3 className="font-bebas text-2xl tracking-[2px] text-[#cf2d3a] uppercase">
+                                {barber.name}
+                            </h3>
+                            <h4 className="mt-1 text-lg text-[#afafaf]">
+                                {barber.specialty}
+                            </h4>
+                            <p className="mt-3 px-4 text-sm text-[#afafaf]">
+                                {barber.description}
                             </p>
                         </div>
-
-                        {/* Interactive Configurator */}
-                        <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-12">
-                            {/* Inputs column (7 cols) */}
-                            <div className="space-y-6 lg:col-span-7">
-                                {/* Step 1: Service */}
-                                <div>
-                                    <label htmlFor={`${bookingInputId}-service`} className="block font-mono text-xs font-bold uppercase tracking-wider text-[#d1d5db]">
-                                        1. Servicio Requerido
-                                    </label>
-                                    <select
-                                        id={`${bookingInputId}-service`}
-                                        value={activeServiceId}
-                                        onChange={(e) => setActiveServiceId(e.target.value)}
-                                        className="mt-2 w-full rounded-xs border border-[#2f3544] bg-[#191d27] px-4 py-3 font-mono text-sm text-white focus:border-[#f59e0b] focus:outline-none"
-                                    >
-                                        {SERVICES.map((s) => (
-                                            <option key={s.id} value={s.id}>
-                                                {s.name} — €{s.price} ({s.duration})
-                                            </option>
-                                        ))}
-                                    </select>
-                                </div>
-
-                                {/* Step 2: Barber */}
-                                <div>
-                                    <label htmlFor={`${bookingInputId}-barber`} className="block font-mono text-xs font-bold uppercase tracking-wider text-[#d1d5db]">
-                                        2. Maestro Barbero
-                                    </label>
-                                    <select
-                                        id={`${bookingInputId}-barber`}
-                                        value={selectedBarberId}
-                                        onChange={(e) => setSelectedBarberId(e.target.value)}
-                                        className="mt-2 w-full rounded-xs border border-[#2f3544] bg-[#191d27] px-4 py-3 font-mono text-sm text-white focus:border-[#f59e0b] focus:outline-none"
-                                    >
-                                        {BARBERS.map((b) => (
-                                            <option key={b.id} value={b.id}>
-                                                {b.name} ({b.role})
-                                            </option>
-                                        ))}
-                                    </select>
-                                </div>
-
-                                {/* Step 3: Date and Time */}
-                                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                                    <div>
-                                        <label htmlFor={`${bookingInputId}-date`} className="block font-mono text-xs font-bold uppercase tracking-wider text-[#d1d5db]">
-                                            3. Fecha
-                                        </label>
-                                        <input
-                                            id={`${bookingInputId}-date`}
-                                            type="date"
-                                            value={bookingDate}
-                                            onChange={(e) => setBookingDate(e.target.value)}
-                                            min="2026-11-06"
-                                            max="2026-11-30"
-                                            className="mt-2 w-full rounded-xs border border-[#2f3544] bg-[#191d27] px-4 py-3 font-mono text-sm text-white focus:border-[#f59e0b] focus:outline-none"
-                                        />
-                                    </div>
-
-                                    <div>
-                                        <label htmlFor={`${bookingInputId}-time`} className="block font-mono text-xs font-bold uppercase tracking-wider text-[#d1d5db]">
-                                            4. Hora Sugerida
-                                        </label>
-                                        <select
-                                            id={`${bookingInputId}-time`}
-                                            value={bookingTime}
-                                            onChange={(e) => setBookingTime(e.target.value)}
-                                            className="mt-2 w-full rounded-xs border border-[#2f3544] bg-[#191d27] px-4 py-3 font-mono text-sm text-white focus:border-[#f59e0b] focus:outline-none"
-                                        >
-                                            <option value="09:30">09:30 AM</option>
-                                            <option value="11:00">11:00 AM</option>
-                                            <option value="12:30">12:30 PM</option>
-                                            <option value="14:00">14:00 PM</option>
-                                            <option value="15:30">15:30 PM</option>
-                                            <option value="17:00">17:00 PM</option>
-                                            <option value="18:30">18:30 PM</option>
-                                            <option value="19:45">19:45 PM</option>
-                                        </select>
-                                    </div>
-                                </div>
-                            </div>
-
-                            {/* Summary & Confirmation Plate (5 cols) */}
-                            <div className="lg:col-span-5">
-                                <div className="rounded-xs border border-[#2a303e] bg-[#181c26] p-6 text-sm">
-                                    <div className="flex items-center justify-between border-b border-[#252a36] pb-3 font-mono text-xs font-bold uppercase tracking-wider text-[#f59e0b]">
-                                        <span>Resumen del Turno</span>
-                                        <span>Confirmación Inmediata</span>
-                                    </div>
-
-                                    <div className="mt-4 space-y-3 font-mono text-xs">
-                                        <div className="flex justify-between">
-                                            <span className="text-[#848ea1]">Servicio:</span>
-                                            <span className="font-bold text-white text-right">{activeService.name}</span>
-                                        </div>
-                                        <div className="flex justify-between">
-                                            <span className="text-[#848ea1]">Maestro:</span>
-                                            <span className="font-bold text-white">{activeBarber.name}</span>
-                                        </div>
-                                        <div className="flex justify-between">
-                                            <span className="text-[#848ea1]">Fecha:</span>
-                                            <span className="font-bold tabular-nums text-white">{bookingDate}</span>
-                                        </div>
-                                        <div className="flex justify-between">
-                                            <span className="text-[#848ea1]">Horario:</span>
-                                            <span className="font-bold tabular-nums text-white">{bookingTime} ({activeService.duration})</span>
-                                        </div>
-                                        <div className="flex justify-between border-t border-[#252a36] pt-3 text-sm">
-                                            <span className="font-sans font-semibold text-[#d1d5db]">Total a pagar en taller:</span>
-                                            <span className="font-mono text-xl sm:text-2xl font-black tabular-nums text-[#f59e0b]">€{activeService.price}</span>
-                                        </div>
-                                    </div>
-
-                                    <div className="mt-6 border-t border-[#252a36] pt-4">
-                                        {auth?.user ? (
-                                            <Link
-                                                href={dashboard()}
-                                                className="block w-full rounded-xs border border-[#f59e0b] bg-[#f59e0b] py-3.5 text-center font-mono text-xs sm:text-sm font-black uppercase tracking-wider text-[#0e1013] transition-all hover:bg-[#d97706]"
-                                            >
-                                                Confirmar Reserva en mi Panel
-                                            </Link>
-                                        ) : (
-                                            <div className="space-y-3">
-                                                <Link
-                                                    href={register()}
-                                                    className="block w-full rounded-xs border border-[#f59e0b] bg-[#f59e0b] py-3.5 text-center font-mono text-xs sm:text-sm font-black uppercase tracking-wider text-[#0e1013] transition-all hover:bg-[#d97706]"
-                                                >
-                                                    Registrarse &amp; Confirmar Turno
-                                                </Link>
-                                                <div className="text-center font-sans text-xs text-[#848ea1] text-pretty">
-                                                    ¿Ya eres cliente del taller?{' '}
-                                                    <Link href={login()} className="font-mono font-bold uppercase tracking-wider text-[#f59e0b] underline hover:text-white">
-                                                        Inicia sesión aquí
-                                                    </Link>
-                                                </div>
-                                            </div>
-                                        )}
-                                    </div>
-
-                                    <div className="mt-4 flex items-center justify-center gap-2 font-mono text-[11px] text-[#848ea1]">
-                                        <ShieldCheck className="h-3.5 w-3.5 text-[#f59e0b]" />
-                                        <span>Garantía de ajuste sin costo durante 4 días</span>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+                    ))}
                 </div>
             </section>
 
-            {/* WORKSHOP DETAILS & LOCATION */}
-            <section id="taller" className="border-b border-[#242831] bg-[#101217] py-16 sm:py-24">
-                <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-                    <div className="grid grid-cols-1 gap-12 lg:grid-cols-12">
-                        {/* Hours & Address (7 cols) */}
-                        <div className="lg:col-span-7">
-                            <h2 className="font-display text-3xl sm:text-4xl font-bold uppercase tracking-tight leading-tight text-white text-balance">
-                                Horarios &amp; Ubicación del Taller
-                            </h2>
-                            <p className="mt-3 font-sans text-sm sm:text-base leading-relaxed text-[#9ba3af] text-pretty">
-                                Ubicados en la nave industrial histórica rehabilitada. Estacionamiento privado disponible para clientes del taller.
-                            </p>
+            {/* Booking Form Section */}
+            <section
+                id="cita"
+                className="relative overflow-hidden px-6 py-24 text-center"
+            >
+                <img
+                    src="/images/jadhi/bg-2.png"
+                    alt=""
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center"
+                />
+                <div className="pointer-events-none absolute inset-0 bg-black/55" />
 
-                            <div className="mt-8 space-y-4">
-                                {HOURS.map((h, i) => (
-                                    <div
-                                        key={i}
-                                        className="flex items-center justify-between rounded-xs border border-[#252b37] bg-[#14171f] p-4 font-mono text-xs"
-                                    >
-                                        <div>
-                                            <div className="font-bold text-white">{h.days}</div>
-                                            <div className="mt-0.5 font-sans text-[11px] leading-relaxed text-[#737d8f]">{h.note}</div>
-                                        </div>
-                                        <div className="font-bold tabular-nums text-[#f59e0b]">{h.hours}</div>
-                                    </div>
+                <div className="relative z-10 mx-auto max-w-3xl">
+                    <h2 className="font-bebas text-5xl leading-none text-white uppercase sm:text-7xl lg:text-[84px]">
+                        Reserva una cita
+                    </h2>
+
+                    <form
+                        onSubmit={handleSubmit}
+                        className="mt-10 flex flex-col gap-4"
+                    >
+                        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+                            <input
+                                required
+                                name="nom"
+                                type="text"
+                                placeholder="Nombre"
+                                value={formData.nom}
+                                onChange={(e) =>
+                                    handleFieldChange('nom', e.target.value)
+                                }
+                                className={INPUT_CLASS}
+                            />
+                            <input
+                                required
+                                name="ap"
+                                type="text"
+                                placeholder="Apellido Paterno"
+                                value={formData.ap}
+                                onChange={(e) =>
+                                    handleFieldChange('ap', e.target.value)
+                                }
+                                className={INPUT_CLASS}
+                            />
+                            <input
+                                required
+                                name="am"
+                                type="text"
+                                placeholder="Apellido Materno"
+                                value={formData.am}
+                                onChange={(e) =>
+                                    handleFieldChange('am', e.target.value)
+                                }
+                                className={INPUT_CLASS}
+                            />
+                        </div>
+
+                        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+                            <div className="flex flex-col text-left">
+                                <label
+                                    htmlFor="fn"
+                                    className="mb-1 text-xs font-medium text-[#afafaf]"
+                                >
+                                    Fecha de nacimiento
+                                </label>
+                                <input
+                                    id="fn"
+                                    name="fn"
+                                    type="date"
+                                    value={formData.fn}
+                                    onChange={(e) =>
+                                        handleFieldChange('fn', e.target.value)
+                                    }
+                                    className={INPUT_CLASS}
+                                />
+                            </div>
+                            <div className="flex flex-col justify-end">
+                                <input
+                                    required
+                                    name="tel"
+                                    type="tel"
+                                    placeholder="Telefono"
+                                    value={formData.tel}
+                                    onChange={(e) =>
+                                        handleFieldChange('tel', e.target.value)
+                                    }
+                                    className={INPUT_CLASS}
+                                />
+                            </div>
+                            <div className="flex flex-col justify-end">
+                                <input
+                                    required
+                                    name="email"
+                                    type="email"
+                                    placeholder="Correo"
+                                    value={formData.email}
+                                    onChange={(e) =>
+                                        handleFieldChange(
+                                            'email',
+                                            e.target.value,
+                                        )
+                                    }
+                                    className={INPUT_CLASS}
+                                />
+                            </div>
+                        </div>
+
+                        <div>
+                            <input
+                                required
+                                name="dir"
+                                type="text"
+                                placeholder="Dirección"
+                                value={formData.dir}
+                                onChange={(e) =>
+                                    handleFieldChange('dir', e.target.value)
+                                }
+                                className={INPUT_CLASS}
+                            />
+                        </div>
+
+                        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                            <select
+                                name="corte"
+                                value={formData.corte}
+                                onChange={(e) =>
+                                    handleFieldChange('corte', e.target.value)
+                                }
+                                className={INPUT_CLASS}
+                            >
+                                <option value="" disabled>
+                                    Seleccione el servicio
+                                </option>
+                                {SERVICES.map((service) => (
+                                    <option key={service.id} value={service.id}>
+                                        {service.name} - {service.price}
+                                    </option>
                                 ))}
-                            </div>
+                            </select>
 
-                            <div className="mt-8 flex flex-col gap-3 font-mono text-xs sm:flex-row sm:items-center sm:gap-6 text-[#cbd5e1]">
-                                <div className="flex items-center gap-2">
-                                    <MapPin className="h-4 w-4 text-[#f59e0b]" />
-                                    <span>Calle del Hierro 42, Nave 3, Barcelona</span>
+                            <select
+                                name="bar"
+                                value={formData.bar}
+                                onChange={(e) =>
+                                    handleFieldChange('bar', e.target.value)
+                                }
+                                className={INPUT_CLASS}
+                            >
+                                <option value="" disabled>
+                                    Seleccione el barbero
+                                </option>
+                                {BARBERS.map((barber) => (
+                                    <option key={barber.id} value={barber.id}>
+                                        {barber.name}
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
+
+                        <div className="mt-4">
+                            <h4 className="mb-3 font-bebas text-2xl tracking-[2px] text-white uppercase">
+                                Datos de la cita
+                            </h4>
+                            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                                <div className="flex flex-col text-left">
+                                    <label
+                                        htmlFor="fecha"
+                                        className="mb-1 text-xs font-medium text-[#afafaf]"
+                                    >
+                                        Fecha
+                                    </label>
+                                    <input
+                                        required
+                                        id="fecha"
+                                        name="fecha"
+                                        type="date"
+                                        value={formData.fecha}
+                                        onChange={(e) =>
+                                            handleFieldChange(
+                                                'fecha',
+                                                e.target.value,
+                                            )
+                                        }
+                                        className={INPUT_CLASS}
+                                    />
                                 </div>
-                                <div className="flex items-center gap-2">
-                                    <Phone className="h-4 w-4 text-[#f59e0b]" />
-                                    <span className="tabular-nums">+34 932 884 102</span>
+                                <div className="flex flex-col text-left">
+                                    <label
+                                        htmlFor="hr"
+                                        className="mb-1 text-xs font-medium text-[#afafaf]"
+                                    >
+                                        Hora
+                                    </label>
+                                    <input
+                                        required
+                                        id="hr"
+                                        name="hr"
+                                        type="time"
+                                        value={formData.hr}
+                                        onChange={(e) =>
+                                            handleFieldChange(
+                                                'hr',
+                                                e.target.value,
+                                            )
+                                        }
+                                        className={INPUT_CLASS}
+                                    />
                                 </div>
                             </div>
                         </div>
 
-                        {/* Workshop Standards (5 cols) */}
-                        <div className="lg:col-span-5">
-                            <div className="rounded-xs border border-[#282e3c] bg-[#141720] p-6 sm:p-8">
-                                <h3 className="font-display text-xl sm:text-2xl font-bold uppercase tracking-tight text-white text-balance">
-                                    Compromiso del Taller
-                                </h3>
-
-                                <div className="mt-6 space-y-4 font-sans text-xs sm:text-sm text-[#9aa3b3]">
-                                    <div className="border-l border-[#f59e0b] pl-3.5">
-                                        <strong className="block font-mono text-xs font-bold uppercase tracking-wider text-white">
-                                            Tiempo sin prisas
-                                        </strong>
-                                        <span className="mt-1 block leading-relaxed text-pretty">
-                                            No doblamos turnos. Tu cita te otorga el sillón y la atención absoluta del maestro barbero durante todo el bloque reservado.
-                                        </span>
-                                    </div>
-
-                                    <div className="border-l border-[#3b4353] pl-3.5">
-                                        <strong className="block font-mono text-xs font-bold uppercase tracking-wider text-white">
-                                            Esterilización en autoclave
-                                        </strong>
-                                        <span className="mt-1 block leading-relaxed text-pretty">
-                                            Cada navaja, peine y tijera pasa por desinfección química y esterilización por calor a 134°C antes de tocar a un nuevo cliente.
-                                        </span>
-                                    </div>
-
-                                    <div className="border-l border-[#3b4353] pl-3.5">
-                                        <strong className="block font-mono text-xs font-bold uppercase tracking-wider text-white">
-                                            Fidelidad de corte
-                                        </strong>
-                                        <span className="mt-1 block leading-relaxed text-pretty">
-                                            Diseñamos cortes estructurados que tú mismo puedas peinar con facilidad en tu día a día.
-                                        </span>
-                                    </div>
-                                </div>
-                            </div>
+                        <div className="mt-4">
+                            <button
+                                type="submit"
+                                className="cursor-pointer bg-[#D82E37] px-8 py-3 font-bebas text-xl tracking-[2px] text-white uppercase transition-colors hover:bg-[#b4272e]"
+                            >
+                                Agendar Cita
+                            </button>
                         </div>
-                    </div>
+                    </form>
                 </div>
             </section>
 
-            {/* INDUSTRIAL FOOTER */}
-            <footer className="border-t border-[#262a34] bg-[#0c0d11] py-12 text-[#8b94a3]">
-                <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-                    <div className="flex flex-col items-center justify-between gap-6 border-b border-[#1d212a] pb-8 md:flex-row">
-                        <div className="flex items-center gap-3">
-                            <div className="flex h-9 w-9 items-center justify-center rounded-xs border border-[#373e4d] bg-[#161a22] text-[#f59e0b]">
-                                <Scissors className="h-4 w-4" />
-                            </div>
-                            <span className="font-display text-sm font-bold tracking-wider text-[#f3f4f6]">
-                                HIERRO &amp; NAVAJA • ATELIER
-                            </span>
-                        </div>
-
-                        <div className="flex flex-wrap items-center justify-center gap-6 font-mono text-xs font-bold uppercase tracking-wider">
-                            <a href="#servicios" className="hover:text-[#f59e0b] transition-colors">Servicios</a>
-                            <a href="#ritual" className="hover:text-[#f59e0b] transition-colors">Ritual</a>
-                            <a href="#maestros" className="hover:text-[#f59e0b] transition-colors">Maestros</a>
-                            <a href="#reservar" className="hover:text-[#f59e0b] transition-colors">Reservar</a>
-                            <a href="#taller" className="hover:text-[#f59e0b] transition-colors">Ubicación</a>
-                        </div>
-
-                        <div className="flex items-center gap-3">
-                            {auth?.user ? (
-                                <Link
-                                    href={dashboard()}
-                                    className="rounded-xs border border-[#3b4352] bg-[#161a22] px-3.5 py-1.5 font-mono text-xs font-bold uppercase tracking-wider text-[#f59e0b] hover:border-[#f59e0b]"
-                                >
-                                    Mi Cuenta
-                                </Link>
-                            ) : (
-                                <>
-                                    <Link
-                                        href={login()}
-                                        className="rounded-xs border border-[#333a49] bg-[#151922] px-3.5 py-1.5 font-mono text-xs font-bold uppercase tracking-wider text-[#d1d5db] hover:border-[#4b5568]"
-                                    >
-                                        Acceso Clientes
-                                    </Link>
-                                    <Link
-                                        href={register()}
-                                        className="rounded-xs border border-[#d97706] bg-[#d97706] px-3.5 py-1.5 font-mono text-xs font-black uppercase tracking-wider text-[#0e1013] hover:bg-[#f59e0b]"
-                                    >
-                                        Registrarse
-                                    </Link>
-                                </>
-                            )}
-                        </div>
-                    </div>
-
-                    <div className="mt-8 flex flex-col items-center justify-between gap-4 font-mono text-xs sm:flex-row">
-                        <div className="tabular-nums">
-                            &copy; {new Date().getFullYear()} HIERRO &amp; NAVAJA BARBERSHOP. Todos los derechos reservados.
-                        </div>
-                        <div className="text-[11px] uppercase tracking-wider text-[#636c7c]">
-                            FORJADO EN ACERO • ARTESANÍA Y PRECISIÓN
-                        </div>
-                    </div>
-                </div>
+            {/* Footer */}
+            <footer className="bg-[#070707] py-4 text-center text-sm text-[#afafaf]">
+                <p>Barberia Jadhi</p>
             </footer>
         </div>
     );

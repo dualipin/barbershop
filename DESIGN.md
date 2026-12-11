@@ -2,45 +2,45 @@
 name: Hierro & Navaja
 description: Atelier de barbería industrial y forja de corte clásico
 colors:
-  primary: "#f59e0b"
-  primary-hover: "#d97706"
-  background: "#0e1013"
-  surface: "#14171d"
-  surface-raised: "#1a1e26"
-  border: "#262a34"
-  border-highlight: "#3d4452"
-  foreground: "#e2e4e9"
-  foreground-muted: "#9ba3af"
-  foreground-subtle: "#717b8f"
+    primary: '#f59e0b'
+    primary-hover: '#d97706'
+    background: '#0e1013'
+    surface: '#14171d'
+    surface-raised: '#1a1e26'
+    border: '#262a34'
+    border-highlight: '#3d4452'
+    foreground: '#e2e4e9'
+    foreground-muted: '#9ba3af'
+    foreground-subtle: '#717b8f'
 typography:
-  display:
-    fontFamily: "'Space Grotesk', ui-sans-serif, system-ui, sans-serif"
-    fontWeight: 700
-    letterSpacing: "-0.02em"
-  mono:
-    fontFamily: "'JetBrains Mono', ui-monospace, SFMono-Regular, monospace"
-    fontWeight: 500
-  body:
-    fontFamily: "'Instrument Sans', ui-sans-serif, system-ui, sans-serif"
-    fontWeight: 400
-    lineHeight: 1.6
+    display:
+        fontFamily: "'Space Grotesk', ui-sans-serif, system-ui, sans-serif"
+        fontWeight: 700
+        letterSpacing: '-0.02em'
+    mono:
+        fontFamily: "'JetBrains Mono', ui-monospace, SFMono-Regular, monospace"
+        fontWeight: 500
+    body:
+        fontFamily: "'Instrument Sans', ui-sans-serif, system-ui, sans-serif"
+        fontWeight: 400
+        lineHeight: 1.6
 rounded:
-  xs: "2px"
-  sm: "4px"
+    xs: '2px'
+    sm: '4px'
 spacing:
-  xs: "4px"
-  sm: "8px"
-  md: "16px"
-  lg: "24px"
-  xl: "32px"
+    xs: '4px'
+    sm: '8px'
+    md: '16px'
+    lg: '24px'
+    xl: '32px'
 components:
-  button-primary:
-    backgroundColor: "{colors.primary}"
-    textColor: "{colors.background}"
-    rounded: "{rounded.xs}"
-    padding: "12px 24px"
-  button-primary-hover:
-    backgroundColor: "{colors.primary-hover}"
+    button-primary:
+        backgroundColor: '{colors.primary}'
+        textColor: '{colors.background}'
+        rounded: '{rounded.xs}'
+        padding: '12px 24px'
+    button-primary-hover:
+        backgroundColor: '{colors.primary-hover}'
 ---
 
 # Design System
@@ -89,11 +89,13 @@ Hierro & Navaja visual identity fuses heavy industrial atelier architecture with
 ## Do's and Don'ts
 
 ### Do
+
 - Mantener el vocabulario en español con carácter profesional y de oficio.
 - Especificar herramientas y medidas reales (Acero 440C, toalla a 65°C, HRC 61-63).
 - Respetar los estados de interacción (hover, focus, selección activa).
 
 ### Don't
+
 - No utilizar degradados de texto (`bg-clip-text text-transparent`).
 - No utilizar etiquetas 'eyebrow' o kickers decorativos sobre los encabezados.
 - No utilizar tarjetas idénticas repetitivas como único contenedor del sitio.

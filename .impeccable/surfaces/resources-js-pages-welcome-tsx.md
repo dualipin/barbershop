@@ -1,7 +1,7 @@
 ---
 version: 1
-slug: "resources-js-pages-welcome-tsx"
-primary_target: "resources/js/pages/welcome.tsx"
+slug: 'resources-js-pages-welcome-tsx'
+primary_target: 'resources/js/pages/welcome.tsx'
 related_targets: []
 ---
 
