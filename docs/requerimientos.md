@@ -1,7 +1,7 @@
 # Requerimientos del sitio web: Barbería Jadhi
 
-**Versión 3.3** (11 de diciembre de 2026)
-Documento basado en la definición inicial del 23 de noviembre de 2026, la actualización del 4 de diciembre de 2026 y la revisión de experiencia de usuario del 9 de diciembre de 2026.
+**Versión 3.5 — Final** (13 de diciembre de 2026)
+Documento basado en la definición inicial del 23 de noviembre de 2026, la actualización del 4 de diciembre de 2026, la revisión de experiencia de usuario del 9 de diciembre de 2026 y las correcciones finales acordadas el 13 de diciembre de 2026 (sesión permanente para todos los roles y recarga con horarios cercanos sugeridos cuando otro cliente gana el espacio al confirmar).
 El sistema contempla tres interfaces: **Administrador**, **Empleado (barbero)** y **Cliente**.
 
 ---
@@ -30,24 +30,36 @@ El sistema contempla tres interfaces: **Administrador**, **Empleado (barbero)** 
 
 ## 2. Acceso e inicio de sesión
 
-### 2.1 Pantalla única de acceso
+### 2.1 Pantalla única de acceso (estilo Mercado Libre)
 
-- **Clientes:** ingresan únicamente con el botón **"Continuar con Google"**. Los clientes no manejan contraseñas en el sitio; la primera vez que entran, su cuenta se crea automáticamente tomando su nombre, correo y foto de perfil de Google.
-- **Administrador y empleados:** ingresan mediante un formulario tradicional con su usuario, correo electrónico o teléfono más su contraseña. El sistema identifica el rol y dirige a cada persona a su panel correspondiente.
+Es **una sola pantalla tanto para registrarse como para iniciar sesión**: el cliente nunca tiene que elegir entre "Crear cuenta" o "Iniciar sesión", ni inventar nombre de usuario ni recordar contraseñas.
+
+- **Clientes — acceso sin contraseña:**
+  - **Continuar con Google:** entra directo sin código de confirmación, ya que Google valida su identidad.
+  - **Con correo electrónico (activo en Fase 1):** escribe su correo y el sistema le envía un **código de confirmación de un solo uso (OTP)** a ese correo para verificar que sea él.
+  - **Con número de teléfono (Fase 2, pendiente de acordar con el dueño):** escribe su teléfono y recibe el código de confirmación por WhatsApp; si no llega o no tiene WhatsApp, se envía por SMS como respaldo. Esta opción permanece oculta hasta que se platiquen costos y condiciones con el dueño.
+- **Administrador y empleados:** usan la misma pantalla ingresando su usuario, correo o teléfono. Cuando el sistema detecta que pertenece al equipo (administrador o barbero), en lugar de enviar un código OTP muestra el campo de **contraseña** y lo redirige a su panel correspondiente.
 - Ni el administrador ni los barberos pueden registrarse desde la página pública; el administrador es quien da de alta las cuentas de su equipo.
 - **Primera cuenta de administrador:** se entrega creada de fábrica con el usuario `ADMIN` y la contraseña `admin`. Al iniciar sesión por primera vez, el sistema exige definir una contraseña nueva antes de continuar.
 - Las contraseñas del personal deben tener al menos 8 caracteres.
 - El administrador y los empleados pueden recuperar su contraseña por correo electrónico.
 - La barra superior incluye siempre el botón "Cerrar sesión".
+- **Sesión permanente para todos los usuarios:** una vez que un usuario (administrador, barbero o cliente) inicia sesión, su sesión queda abierta de forma permanente en ese dispositivo hasta que decida cerrarla manualmente. Al recargar la página o regresar días después, continúa dentro de su cuenta sin que se le pida código ni contraseña nuevamente.
 - El empleado puede actualizar su contraseña desde "Mi perfil y horario", y el administrador desde "Configuración".
 
-### 2.2 Correo y teléfono de contacto del cliente
+### 2.2 Completar perfil la primera vez y pantalla "Todo está listo"
 
-Al iniciar sesión con Google, el cliente ya proporciona automáticamente su correo electrónico verificado, por lo que **recibe todas las notificaciones del sistema desde el primer momento sin capturar nada adicional**.
+Cada vez que un cliente se registra con una cuenta nueva (ya sea con Google o verificando un correo nuevo), el sistema le muestra una pantalla breve para confirmar únicamente los datos necesarios, explicando con claridad debajo o arriba de cada campo **para qué se pide**:
 
-Para emergencias operativas del local, entregas a domicilio y futura mensajería móvil, el sistema solicita su teléfono de contacto **una sola vez**, en un único campo, en el resumen previo a confirmar su primera cita o su primer pedido ("Tu teléfono de contacto"). Una vez guardado no se vuelve a pedir y puede actualizarse desde su Perfil.
+1. **Nombre completo:** si entró con Google aparece precargado para confirmar; si entró con correo, lo escribe una sola vez.
+   - *Texto de ayuda:* "Para que el barbero sepa cómo te llamas."
+2. **Teléfono / WhatsApp:** como Google y el registro por correo no incluyen el número telefónico, el cliente lo llena esta única vez.
+   - *Texto de ayuda (Fase 1):* "Para contactarte ante cualquier cambio en tu cita o pedido." (Cuando se activen avisos por WhatsApp/SMS en Fase 2, se actualizará a: "Para enviarte la confirmación, los recordatorios de tu cita y avisos importantes.")
+3. **Pantalla "Todo está listo":** al guardar, el cliente ve una confirmación amigable con el mensaje **"Todo está listo"** y el botón **Continuar** (o **"Continuar con mi reserva"** si venía agendando un corte).
+   - Si entró directo desde la portada, pasa a su panel de cliente.
+   - **Si venía reservando un corte desde la galería o confirmando su carrito**, regresa automáticamente al resumen donde iba para terminar su cita o pedido sin perder nada de su selección.
 
-Si en la base de datos ya existía un registro provisional con ese mismo número (creado durante un servicio sin cita en el local), ambas cuentas **se unen automáticamente** para conservar todo su historial de visitas.
+Si en la base de datos ya existía un registro provisional con ese mismo número telefónico (creado durante un servicio sin cita en el local), ambas cuentas **se unen automáticamente** para conservar todo su historial de visitas.
 
 ---
 
@@ -80,14 +92,14 @@ El proceso sigue cinco pasos lineales sin interrupciones intermedias:
 1. **Elegir corte o paquete** (por ejemplo, "Corte + barba").
 2. **Elegir barbero** (incluyendo la opción "Cualquier barbero disponible" para ver más horarios).
 3. **Elegir fecha y hora** entre los espacios realmente libres.
-4. **Continuar con Google** (únicamente si aún no ha iniciado sesión; su selección queda guardada).
+4. **Identificarse en la pantalla de acceso** (únicamente si aún no ha iniciado sesión: con Google en un toque o con correo y código OTP; si es nuevo completa su nombre y teléfono, toca Continuar en "Todo está listo" y regresa automáticamente aquí sin perder su selección).
 5. **Revisar resumen y tocar Confirmar**, quedando la cita agendada al instante.
 
 Reglas del flujo de reserva:
 - Existen tres puntos de entrada al mismo flujo: desde una foto de la galería, desde el perfil de un barbero o desde el botón principal "Reservar".
 - El calendario calcula la disponibilidad real combinando la duración del servicio, el turno del barbero, los bloqueos manuales, las citas ya ocupadas y los días laborales del negocio.
 - Los días configurados para trabajar exclusivamente por orden de llegada se muestran deshabilitados en el calendario con la leyenda: "Este día solo atendemos sin cita, ven directo".
-- Existe **una sola pantalla de confirmación** al final, con el resumen completo: corte, barbero, fecha, hora, precio, dirección del local, margen de **15 minutos de tolerancia** y fecha límite para cancelar sin contratiempos. Si es la primera vez del cliente, ahí mismo ingresa su teléfono de contacto.
+- Existe **una sola pantalla de confirmación** al final, con el resumen completo: corte, barbero, fecha, hora, precio, dirección del local, margen de **15 minutos de tolerancia** y fecha límite para cancelar sin contratiempos.
 - **¿Para quién es la cita?** En el resumen aparece la línea "Para: Juan (tú)" con un botón **Cambiar**. Al tocarlo se muestran como botones los nombres de personas para las que ya reservó antes (por ejemplo, "Mateo") y la opción "Otra persona", que solo pide escribir el nombre. Los nombres quedan guardados para la próxima vez. El barbero ve la cita como "Mateo (reservó Juan)" y los avisos le llegan a quien reservó.
 
 Reglas de disponibilidad para reservar:
@@ -95,7 +107,7 @@ Reglas de disponibilidad para reservar:
 - **Hasta dónde se puede reservar:** mientras existan horarios abiertos en la agenda (el administrador define cuántos días hacia adelante se abren; por defecto 30).
 - **Varias citas permitidas:** un cliente puede tener varias citas activas, pero **no dos citas del mismo servicio el mismo día para la misma persona**. Si la cita es para otra persona (por ejemplo, su hijo), sí se permite el mismo servicio ese mismo día.
 - Si el cliente intenta reservar algo que rompe esta regla, el sistema se lo explica en una frase ("Ya tienes un corte reservado este día") y le ofrece ver su cita o reservar para otra persona.
-- Dos clientes no pueden confirmar el mismo horario con el mismo barbero: el primero en confirmar se lo queda y al segundo se le muestran los horarios libres más cercanos.
+- **Dos clientes no pueden confirmar el mismo horario con el mismo barbero:** el primero en confirmar se queda el horario. Al segundo, la página se recarga, esa fecha u hora ya ganada se inhabilita y se le muestran los horarios libres más cercanos para que elija otro.
 - **Tolerancia y suspensión por inasistencias repetidas:** el cliente dispone de un margen de tolerancia de **15 minutos** alrededor de su hora agendada. Si acumula **3 inasistencias** ("no asistió") en un periodo corto configurable (por defecto 60 días), el sistema suspende automáticamente su posibilidad de agendar citas en línea y le explica con claridad el motivo, las fechas de esas faltas y cómo seguir atendiéndose sin cita o pedir su reactivación por WhatsApp.
 - La cita nace **confirmada automáticamente** en cuanto el cliente finaliza este paso.
 - En la pantalla de resumen hay una opción para cambiar cualquiera de los datos elegidos sin perder el resto del avance.
@@ -380,7 +392,7 @@ Cuenta con una navegación limpia de cuatro apartados: **Inicio**, **Mis citas**
 
 ### 6.2 Reservar cita
 
-Utiliza el mismo flujo ágil descrito en la sección 3.3. El sistema deduce automáticamente cuáles son su corte y su barbero favoritos a partir de sus visitas previas y los coloca en primer lugar para ahorrarle búsquedas.
+Utiliza el mismo flujo ágil descrito en la sección 3.3. El sistema deduce automáticamente cuáles son su corte y su barbero favoritos a partir de sus visitas previas y los coloca en primer lugar para ahorrarle búsquedas. La fecha y hora quedan apartadas hasta que el cliente confirma: si otro le gana el lugar, la página se recarga, esa fecha u hora se inhabilita y se le muestran los horarios libres más cercanos.
 
 ### 6.3 Mis citas
 
@@ -390,7 +402,7 @@ Utiliza el mismo flujo ágil descrito en la sección 3.3. El sistema deduce auto
 ### 6.4 Tienda y carrito
 
 - Catálogo de productos disponibles con foto, descripción, precio y existencias actuales.
-- **Carrito libre sin inicio de sesión previo:** el visitante puede agregar productos y ajustar cantidades libremente (el carrito se conserva en su navegador). Únicamente al tocar "Confirmar pedido" se le pide continuar con Google, manteniendo intactos sus artículos.
+- **Carrito libre sin inicio de sesión previo:** el visitante puede agregar productos y ajustar cantidades libremente (el carrito se conserva en su navegador). Únicamente al tocar "Confirmar pedido" pasa por la pantalla de acceso (Google o correo con código), y al terminar regresa a confirmar su pedido con sus artículos intactos.
 - Controles del carrito: botones para sumar o restar unidades (sin rebasar nunca la existencia real disponible; al bajar a cero el artículo se retira), botón para quitar un producto y opción para vaciar el carrito. Cada renglón muestra miniatura, nombre, precio unitario, cantidad y subtotal.
 - **Cierre del pedido en una sola pantalla:** el cliente elige si pasa a recogerlo a la barbería o si lo quiere a domicilio (cuando el envío esté habilitado), selecciona su colonia o zona para ver al instante el costo de envío sumado al total, elige cómo pagará (al recibir o mediante transferencia adjuntando comprobante) y confirma la compra.
 - **Mis pedidos:** listado con el seguimiento de cada compra (pendiente, pagado, en camino, entregado o cancelado). El cliente puede cancelar por sí mismo cualquier pedido pendiente que aún no haya sido pagado; si ya realizó el pago, la cancelación se gestiona con el administrador.
@@ -409,12 +421,12 @@ Bandeja con confirmaciones de reserva, avisos de cambios de horario o de barbero
 
 ### Resumen de flujos del cliente
 
-1. **Primera visita:** elige corte, barbero y hora libre, toca "Continuar con Google", anota su teléfono de contacto en un campo y confirma. Su cita queda lista al instante y recibe el comprobante en su correo.
+1. **Primera visita:** elige corte, barbero y hora libre, entra con Google o con su correo y código de verificación, confirma su nombre y teléfono, toca "Continuar" en "Todo está listo" y confirma su resumen. Su cita queda lista al instante y recibe el comprobante en su correo.
 2. **Repetir corte habitual:** entra a Inicio o Mis citas, toca "Reservar lo mismo", elige hora y confirma.
 3. **Ajuste por imprevisto en la barbería:** si su barbero falta, recibe un mensaje avisándole quién lo atenderá en su mismo horario sin que tenga que hacer ningún trámite, salvo que él prefiera elegir otra hora desde el enlace incluido.
 4. **Cambiar o cancelar:** entra a Inicio o Mis citas y modifica su reserva dentro del horario permitido.
 5. **Dejar reseña:** abre el aviso tras su corte, toca las estrellas y listo.
-6. **Comprar un producto:** arma su carrito, entra con Google si no lo había hecho, indica entrega y pago en una sola pantalla y confirma.
+6. **Comprar un producto:** arma su carrito, entra con Google o con su correo si no lo había hecho, indica entrega y pago en una sola pantalla y confirma.
 
 ---
 
@@ -424,6 +436,7 @@ Bandeja con confirmaciones de reserva, avisos de cambios de horario o de barbero
 
 | Evento del sistema | Cliente | Barbero | Administrador |
 |---|---|---|---|
+| Código de verificación para inicio de sesión del cliente (OTP) | Correo (Fase 1) | No aplica | No aplica |
 | Nueva cita reservada (confirmada al instante) | App y correo | App y correo | App |
 | Recordatorio un día antes de la cita | App y correo | No aplica | No aplica |
 | Cita cancelada, reprogramada o reasignada | App y correo | App y correo | App |
@@ -444,7 +457,7 @@ Regla de privacidad: cualquier modificación sobre una cita notifica exclusivame
 
 ### 7.2 Envío mediante Gmail y enlaces manuales de WhatsApp
 
-- **Avisos automáticos por Gmail:** en esta primera etapa todos los avisos externos salen por correo electrónico utilizando una cuenta de Gmail del negocio conectada por SMTP (con contraseña de aplicación de Google) y procesada en segundo plano mediante la cola de trabajos de Laravel. Como todos los clientes inician sesión con Google, cuentan con un correo válido desde su registro sin costos adicionales de infraestructura.
+- **Avisos automáticos por Gmail:** en esta primera etapa todos los avisos externos (incluyendo los códigos OTP de acceso por correo) salen mediante una cuenta de Gmail del negocio conectada por SMTP (con contraseña de aplicación de Google) y procesada en segundo plano mediante la cola de trabajos de Laravel, sin costos adicionales de infraestructura.
 - **Buenas prácticas de entrega:** los correos utilizan plantillas claras con la identidad de la barbería, incluyen botón para agregar la cita al calendario de Google en un clic, se limitan exclusivamente a avisos transaccionales (respetando el límite diario gratuito de Gmail de hasta 500 correos al día) y permiten al cliente elegir en su Perfil qué recordatorios desea recibir.
 - **Enlaces directos de WhatsApp sin automatización:** se conservan todos los botones de contacto manual que abren la conversación directa en WhatsApp (el botón flotante en la página pública, el botón para hablar con el local cuando venció el plazo de cancelación o ante una suspensión, y el botón "Enviar WhatsApp" en la ficha del cliente del administrador). Estos enlaces estándar no requieren servidor adicional, no tienen costo y no conllevan ningún riesgo de bloqueo.
 - **Preparado para crecer a WhatsApp o SMS:** el sistema de notificaciones de Laravel se construye con canales desacoplados y ya conserva el teléfono de cada usuario, de modo que si más adelante el dueño decide contratar avisos automáticos por WhatsApp o SMS, solo se conectará el nuevo canal sin rehacer las pantallas ni las reglas del negocio.
@@ -456,10 +469,11 @@ Regla de privacidad: cualquier modificación sobre una cita notifica exclusivame
 - Sistema de puntos o programa de lealtad (cualquier beneficio promocional se maneja desde el módulo de Promociones).
 - Módulo independiente de administración de proveedores (únicamente se anota el nombre del proveedor como dato informativo en cada producto o insumo).
 - Inicio de sesión con Apple ID (descartado temporalmente por el costo anual de membresía; puede añadirse más adelante).
-- Registro con usuario y contraseña para clientes (reemplazado por completo por el acceso en un toque con Google).
+- Registro con usuario y contraseña para clientes (reemplazado por acceso sin contraseña mediante Google o código de verificación al correo).
 - Cobro automatizado en línea con pasarela bancaria (previsto para una segunda etapa).
 - Cálculo de tarifa de envío por kilometraje o geolocalización.
 - Confirmación manual de reservas por parte del barbero.
+- Acceso con número de teléfono y códigos OTP por WhatsApp o SMS (pendiente de acordar costos con el dueño para Fase 2).
 - Automatización de mensajes por WhatsApp o SMS (en esta primera etapa los avisos automáticos salen por Gmail y dentro de la aplicación; los enlaces manuales para abrir chat de WhatsApp sí se incluyen).
 - Difusión de campañas publicitarias masivas.
 - Cálculo de sueldos base fijos para empleados.
@@ -484,6 +498,6 @@ Para publicar el sitio con información real desde el primer día, el administra
 
 ## 10. Temas pendientes de definir a futuro
 
-- **Mensajería automática por WhatsApp o SMS (Fase 2):** presentar más adelante al dueño del negocio las opciones técnicas, costos e implicaciones (API oficial de Meta, servidor con Evolution API o proveedor de SMS) por si desea sumar avisos al teléfono además del correo por Gmail.
+- **Mensajería y acceso por WhatsApp o SMS (Fase 2):** presentar más adelante al dueño del negocio las opciones técnicas, costos e implicaciones (API oficial de Meta, servidor con Evolution API o proveedor de SMS) tanto para avisos al teléfono como para activar el inicio de sesión con código por WhatsApp con respaldo de SMS.
 - **Comisión por venta de productos:** pendiente de definir si el barbero ganará un porcentaje sobre los productos que venda (mientras tanto se maneja sin comisión).
 - **Esquema de sueldos fijos:** definir más adelante las reglas para barberos contratados bajo esquema mixto (sueldo base más comisión) y cómo deberá impactar ese sueldo en las liquidaciones, cortes de caja y reportes financieros.
