@@ -1,7 +1,7 @@
 # Esquema de Base de Datos y Modelos — Barbería Jadhi
 
-**Versión del esquema:** 1.0 (Diseño inicial alineado a `docs/requerimientos.md` v3.3)  
-**Última actualización:** 2026-12-11  
+**Versión del esquema:** 1.1 (Alineado a `docs/requerimientos.md` v3.5 — Final)  
+**Última actualización:** 2026-12-13  
 **Stack:** Laravel 13 · PHP 8.3+ · SQLite (dev) / MySQL 8+ o PostgreSQL 15+ (prod)
 
 ---
@@ -10,7 +10,7 @@
 
 Este documento es la **fuente de verdad** del modelo de datos del proyecto.
 
-1. **Sincronización obligatoria:** Toda nueva migración en `database/migrations/` debe reflejarse en este archivo en el mismo commit/PR (actualizando la tabla correspondiente, el bloque DBML y el **Registro de Migraciones** en la sección 8).
+1. **Sincronización obligatoria:** Toda nueva migración en `database/migrations/` debe reflejarse en este archivo en el mismo commit/PR (actualizando la tabla correspondiente, el diagrama Mermaid completo y el **Registro de Migraciones** en la sección 8).
 2. **Convención de nombres:** Tablas, columnas, llaves foráneas y modelos Eloquent en **inglés estándar de Laravel** (`snake_case` plural para tablas, `PascalCase` singular para modelos). Documentación y comentarios de negocio en español.
 3. **Portabilidad de motor:**
    - **Estados y tipos cerrados:** Se almacenan como `string` (`VARCHAR`) validados en aplicación mediante **PHP 8.3 Backed Enums** (`app/Enums/`). No se usan `ENUM` nativos de SQL para mantener 100% de compatibilidad entre SQLite, MySQL y PostgreSQL.
@@ -41,12 +41,12 @@ Este documento es la **fuente de verdad** del modelo de datos del proyecto.
 
 ---
 
-## 3. Mapa General de Tablas (27 tablas de negocio + infraestructura Laravel)
+## 3. Mapa General de Tablas (28 tablas de negocio + infraestructura Laravel)
 
 | Dominio | Tablas |
 |---|---|
 | **Infraestructura Laravel (existentes)** | `users` (extendida), `password_reset_tokens`, `sessions`, `cache`, `cache_locks`, `jobs`, `job_batches`, `failed_jobs`, `passkeys`, `notifications` |
-| **Equipo y Clientes** | `barbers`, `clients`, `client_guests` |
+| **Equipo, Acceso y Clientes** | `login_otps`, `barbers`, `clients`, `client_guests` |
 | **Catálogo y Promociones** | `services`, `package_services`, `barber_service`, `promotions`, `promotion_items` |
 | **Agenda y Asistencia** | `business_schedules`, `barber_schedules`, `schedule_blocks`, `appointments`, `attendances` |
 | **Inventario y Tienda** | `products`, `inventory_movements`, `shipping_zones`, `orders`, `order_items` |
@@ -106,20 +106,34 @@ erDiagram
 | Columna | Tipo | Restricciones / Default | Notas |
 |---|---|---|---|
 | `id` | `bigIncrements` | PK | |
-| `name` | `string` | NOT NULL | Nombre completo (o tomado de Google) |
+| `name` | `string` | NULL | Nombre completo (tomado de Google o capturado al completar perfil tras OTP) |
 | `role` | `string(20)` | NOT NULL, INDEX | Enum `UserRole`: `admin`, `barber`, `client` |
 | `username` | `string(60)` | NULL, UNIQUE | Solo `admin` y `barber` (ej. `ADMIN`) |
-| `email` | `string` | NULL, UNIQUE | Obligatorio para Google/clientes; opcional o único para personal |
+| `email` | `string` | NULL, UNIQUE | Obligatorio para Google/OTP email; opcional o único para personal |
 | `phone` | `string(20)` | NULL, UNIQUE | Login alternativo del personal y teléfono único de contacto |
 | `google_id` | `string` | NULL, UNIQUE | ID OAuth de Google (clientes) |
 | `avatar_path` | `string` | NULL | Foto de perfil (URL de Google o ruta en storage) |
 | `email_verified_at` | `timestamp` | NULL | |
-| `password` | `string` | NULL | NULL para clientes (solo Google); mínimo 8 chars para personal |
+| `password` | `string` | NULL | NULL para clientes (Google o OTP); mínimo 8 chars para personal |
 | `must_change_password` | `boolean` | DEFAULT `false` | `true` en el usuario `ADMIN` inicial |
 | `is_active` | `boolean` | DEFAULT `true`, INDEX | Control de acceso general |
+| `profile_completed_at` | `timestamp` | NULL | NULL hasta que el cliente completa su nombre y teléfono por primera vez |
 | `two_factor_*` | *(Fortify)* | NULL | Columnas nativas de Fortify ya migradas |
 | `remember_token` | `string(100)` | NULL | |
 | `timestamps` / `softDeletes` | `timestamp` | NULL | `created_at`, `updated_at`, `deleted_at` |
+
+#### `login_otps` *(Modelo: `LoginOtp`)*
+| Columna | Tipo | Restricciones / Default | Notas |
+|---|---|---|---|
+| `id` | `bigIncrements` | PK | |
+| `channel` | `string(20)` | NOT NULL, INDEX | Enum `OtpChannel`: `email` (Fase 1; extensible a `whatsapp` / `sms` en Fase 2) |
+| `identifier` | `string` | NOT NULL, INDEX | Correo electrónico normalizado o teléfono |
+| `code_hash` | `string` | NOT NULL | Hash del código OTP de un solo uso |
+| `attempts` | `unsignedTinyInteger` | DEFAULT `0` | Contador de intentos fallidos |
+| `expires_at` | `timestamp` | NOT NULL, INDEX | Expiración del código |
+| `consumed_at` | `timestamp` | NULL | Fecha en que fue utilizado (un solo uso) |
+| `ip_address` | `string(45)` | NULL | |
+| `timestamps` | `timestamp` | NULL | INDEX compuesto (`channel`, `identifier`, `expires_at`) |
 
 #### `barbers` *(Modelo: `Barber`)*
 | Columna | Tipo | Restricciones / Default | Notas |
@@ -598,492 +612,558 @@ Unifica todos los flujos de dinero de la caja diaria (ingresos por venta, gastos
 
 ---
 
-## 6. Esquema Completo en DBML
+## 6. Esquema Completo en Mermaid (ER)
 
-Listo para visualizar en [dbdiagram.io](https://dbdiagram.io):
+```mermaid
+erDiagram
+    users {
+        bigint id PK
+        varchar name "nullable para OTP"
+        varchar role "admin, barber, client"
+        varchar username UK
+        varchar email UK
+        varchar phone UK
+        varchar google_id UK
+        varchar avatar_path
+        timestamp email_verified_at
+        varchar password "nullable para clientes"
+        boolean must_change_password
+        boolean is_active
+        timestamp profile_completed_at
+        varchar remember_token
+        timestamp created_at
+        timestamp updated_at
+        timestamp deleted_at
+    }
 
-```dbml
-Table users {
-  id bigint [pk, increment]
-  name varchar [not null]
-  role varchar(20) [not null] // admin, barber, client
-  username varchar(60) [unique]
-  email varchar [unique]
-  phone varchar(20) [unique]
-  google_id varchar [unique]
-  avatar_path varchar
-  email_verified_at timestamp
-  password varchar // nullable para clientes (Google OAuth)
-  must_change_password boolean [default: false]
-  is_active boolean [default: true]
-  remember_token varchar(100)
-  created_at timestamp
-  updated_at timestamp
-  deleted_at timestamp
-}
+    login_otps {
+        bigint id PK
+        varchar channel "email (Fase 1)"
+        varchar identifier
+        varchar code_hash
+        tinyint attempts
+        timestamp expires_at
+        timestamp consumed_at
+        varchar ip_address
+        timestamp created_at
+        timestamp updated_at
+    }
 
-Table barbers {
-  id bigint [pk, increment]
-  user_id bigint [unique, not null, ref: - users.id]
-  specialty varchar(120)
-  bio text
-  commission_rate decimal(5,2) [default: 0]
-  can_operate_cash_register boolean [default: false]
-  hire_date date
-  status varchar(20) [default: 'active'] // active, on_leave, inactive
-  availability_status varchar(20) [default: 'offline'] // available, busy, offline
-  display_order smallint [default: 0]
-  created_at timestamp
-  updated_at timestamp
-  deleted_at timestamp
-}
+    barbers {
+        bigint id PK
+        bigint user_id FK,UK
+        varchar specialty
+        text bio
+        decimal commission_rate
+        boolean can_operate_cash_register
+        date hire_date
+        varchar status "active, on_leave, inactive"
+        varchar availability_status "available, busy, offline"
+        smallint display_order
+        timestamp created_at
+        timestamp updated_at
+        timestamp deleted_at
+    }
 
-Table clients {
-  id bigint [pk, increment]
-  user_id bigint [unique, ref: - users.id] // nullable si provisional
-  name varchar [not null]
-  phone varchar(20)
-  email varchar
-  is_provisional boolean [default: false]
-  notes text
-  booking_suspended_at timestamp
-  booking_suspended_reason varchar
-  notification_preferences json
-  merged_into_client_id bigint [ref: > clients.id]
-  created_at timestamp
-  updated_at timestamp
-  deleted_at timestamp
-}
+    clients {
+        bigint id PK
+        bigint user_id FK,UK "nullable si provisional"
+        varchar name
+        varchar phone
+        varchar email
+        boolean is_provisional
+        text notes
+        timestamp booking_suspended_at
+        varchar booking_suspended_reason
+        json notification_preferences
+        bigint merged_into_client_id FK
+        timestamp created_at
+        timestamp updated_at
+        timestamp deleted_at
+    }
 
-Table client_guests {
-  id bigint [pk, increment]
-  client_id bigint [not null, ref: > clients.id]
-  name varchar(120) [not null]
-  created_at timestamp
-  updated_at timestamp
+    client_guests {
+        bigint id PK
+        bigint client_id FK
+        varchar name
+        timestamp created_at
+        timestamp updated_at
+    }
 
-  Indexes {
-    (client_id, name) [unique]
-  }
-}
+    services {
+        bigint id PK
+        varchar name
+        text description
+        varchar category
+        varchar photo_path
+        smallint duration_minutes
+        decimal appointment_price
+        decimal walk_in_price
+        smallint suggested_return_days
+        boolean is_package
+        boolean is_active
+        smallint display_order
+        timestamp created_at
+        timestamp updated_at
+        timestamp deleted_at
+    }
 
-Table services {
-  id bigint [pk, increment]
-  name varchar(120) [not null]
-  description text
-  category varchar(60)
-  photo_path varchar
-  duration_minutes smallint [not null]
-  appointment_price decimal(10,2) [not null]
-  walk_in_price decimal(10,2) [not null]
-  suggested_return_days smallint
-  is_package boolean [default: false]
-  is_active boolean [default: true]
-  display_order smallint [default: 0]
-  created_at timestamp
-  updated_at timestamp
-  deleted_at timestamp
-}
+    package_services {
+        bigint package_id PK,FK
+        bigint service_id PK,FK
+    }
 
-Table package_services {
-  package_id bigint [not null, ref: > services.id]
-  service_id bigint [not null, ref: > services.id]
+    barber_service {
+        bigint barber_id PK,FK
+        bigint service_id PK,FK
+    }
 
-  Indexes {
-    (package_id, service_id) [pk]
-  }
-}
+    promotions {
+        bigint id PK
+        varchar name
+        text description
+        varchar type "percentage, fixed_amount, two_for_one, bundle"
+        decimal value
+        varchar coupon_code UK
+        date starts_at
+        date ends_at
+        int max_uses
+        int uses_count
+        varchar image_path
+        boolean applies_to_all
+        boolean is_active
+        timestamp created_at
+        timestamp updated_at
+        timestamp deleted_at
+    }
 
-Table barber_service {
-  barber_id bigint [not null, ref: > barbers.id]
-  service_id bigint [not null, ref: > services.id]
+    promotion_items {
+        bigint id PK
+        bigint promotion_id FK
+        varchar promotable_type "Service, Product"
+        bigint promotable_id
+    }
 
-  Indexes {
-    (barber_id, service_id) [pk]
-  }
-}
+    business_schedules {
+        bigint id PK
+        tinyint day_of_week UK "1..7"
+        varchar day_type "closed, walk_in_only, appointments"
+        time open_time
+        time close_time
+        timestamp created_at
+        timestamp updated_at
+    }
 
-Table promotions {
-  id bigint [pk, increment]
-  name varchar(120) [not null]
-  description text
-  type varchar(20) [not null] // percentage, fixed_amount, two_for_one, bundle
-  value decimal(10,2) [not null]
-  coupon_code varchar(40) [unique]
-  starts_at date [not null]
-  ends_at date [not null]
-  max_uses int
-  uses_count int [default: 0]
-  image_path varchar
-  applies_to_all boolean [default: false]
-  is_active boolean [default: true]
-  created_at timestamp
-  updated_at timestamp
-  deleted_at timestamp
-}
+    barber_schedules {
+        bigint id PK
+        bigint barber_id FK
+        tinyint day_of_week "1..7"
+        boolean is_working
+        time start_time
+        time end_time
+        timestamp created_at
+        timestamp updated_at
+    }
 
-Table promotion_items {
-  id bigint [pk, increment]
-  promotion_id bigint [not null, ref: > promotions.id]
-  promotable_type varchar [not null] // Service, Product
-  promotable_id bigint [not null]
-}
+    schedule_blocks {
+        bigint id PK
+        bigint barber_id FK "null = negocio completo"
+        varchar type "absence_notice, vacation, manual_block, holiday"
+        varchar status "pending, approved, rejected"
+        datetime starts_at
+        datetime ends_at
+        text reason
+        bigint reported_by_user_id FK
+        bigint approved_by_user_id FK
+        timestamp created_at
+        timestamp updated_at
+    }
 
-Table business_schedules {
-  id bigint [pk, increment]
-  day_of_week tinyint [unique, not null] // 1=lunes ... 7=domingo
-  day_type varchar(20) [not null] // closed, walk_in_only, appointments
-  open_time time
-  close_time time
-  created_at timestamp
-  updated_at timestamp
-}
+    appointments {
+        bigint id PK
+        bigint client_id FK
+        varchar guest_name
+        bigint barber_id FK
+        bigint original_barber_id FK
+        bigint service_id FK
+        datetime starts_at
+        datetime ends_at
+        varchar status "pending, confirmed, in_progress, completed, cancelled, no_show"
+        decimal quoted_price
+        text notes
+        timestamp started_at
+        timestamp completed_at
+        timestamp cancelled_at
+        bigint cancelled_by_user_id FK
+        varchar cancellation_reason
+        timestamp no_show_marked_at
+        timestamp no_show_waived_at
+        bigint no_show_waived_by FK
+        varchar no_show_waived_reason
+        timestamp reminder_sent_at
+        timestamp created_at
+        timestamp updated_at
+    }
 
-Table barber_schedules {
-  id bigint [pk, increment]
-  barber_id bigint [not null, ref: > barbers.id]
-  day_of_week tinyint [not null]
-  is_working boolean [default: true]
-  start_time time
-  end_time time
-  created_at timestamp
-  updated_at timestamp
+    attendances {
+        bigint id PK
+        bigint barber_id FK
+        date work_date
+        datetime check_in_at
+        datetime check_out_at
+        varchar status "present, late, absent, excused_absence"
+        varchar notes
+        bigint adjusted_by_user_id FK
+        timestamp created_at
+        timestamp updated_at
+    }
 
-  Indexes {
-    (barber_id, day_of_week) [unique]
-  }
-}
+    products {
+        bigint id PK
+        varchar name
+        varchar type "supply, retail"
+        text description
+        varchar photo_path
+        varchar category
+        decimal price
+        int stock
+        int stock_reserved
+        int min_stock
+        varchar unit
+        varchar supplier_name
+        boolean is_active
+        timestamp created_at
+        timestamp updated_at
+        timestamp deleted_at
+    }
 
-Table schedule_blocks {
-  id bigint [pk, increment]
-  barber_id bigint [ref: > barbers.id] // null = negocio completo
-  type varchar(25) [not null] // absence_notice, vacation, manual_block, holiday
-  status varchar(20) [default: 'approved'] // pending, approved, rejected
-  starts_at datetime [not null]
-  ends_at datetime
-  reason text
-  reported_by_user_id bigint [not null, ref: > users.id]
-  approved_by_user_id bigint [ref: > users.id]
-  created_at timestamp
-  updated_at timestamp
-}
+    inventory_movements {
+        bigint id PK
+        bigint product_id FK
+        bigint user_id FK
+        varchar type "in, out, adjustment, reservation, release, sale_deduction, order_delivery"
+        int quantity
+        int stock_after
+        varchar reference_type
+        bigint reference_id
+        varchar detail
+        timestamp created_at
+    }
 
-Table appointments {
-  id bigint [pk, increment]
-  client_id bigint [not null, ref: > clients.id]
-  guest_name varchar(120)
-  barber_id bigint [not null, ref: > barbers.id]
-  original_barber_id bigint [ref: > barbers.id]
-  service_id bigint [not null, ref: > services.id]
-  starts_at datetime [not null]
-  ends_at datetime [not null]
-  status varchar(20) [not null] // pending, confirmed, in_progress, completed, cancelled, no_show
-  quoted_price decimal(10,2) [not null]
-  notes text
-  started_at timestamp
-  completed_at timestamp
-  cancelled_at timestamp
-  cancelled_by_user_id bigint [ref: > users.id]
-  cancellation_reason varchar
-  no_show_marked_at timestamp
-  no_show_waived_at timestamp
-  no_show_waived_by bigint [ref: > users.id]
-  no_show_waived_reason varchar
-  reminder_sent_at timestamp
-  created_at timestamp
-  updated_at timestamp
-}
+    shipping_zones {
+        bigint id PK
+        varchar name
+        decimal cost
+        boolean is_active
+        timestamp created_at
+        timestamp updated_at
+    }
 
-Table attendances {
-  id bigint [pk, increment]
-  barber_id bigint [not null, ref: > barbers.id]
-  work_date date [not null]
-  check_in_at datetime
-  check_out_at datetime
-  status varchar(20) [not null] // present, late, absent, excused_absence
-  notes varchar
-  adjusted_by_user_id bigint [ref: > users.id]
-  created_at timestamp
-  updated_at timestamp
+    orders {
+        bigint id PK
+        varchar order_number UK
+        bigint client_id FK
+        bigint shipping_zone_id FK
+        varchar status "pending, paid, in_transit, delivered, cancelled"
+        varchar delivery_type "pickup, delivery"
+        varchar shipping_address
+        varchar payment_option "on_delivery, transfer_upfront"
+        varchar transfer_receipt_path
+        bigint receipt_validated_by FK
+        timestamp receipt_validated_at
+        decimal subtotal
+        decimal shipping_cost
+        decimal discount_total
+        decimal total
+        timestamp expires_at
+        timestamp paid_at
+        timestamp delivered_at
+        timestamp cancelled_at
+        bigint cancelled_by_user_id FK
+        varchar cancellation_reason
+        timestamp created_at
+        timestamp updated_at
+    }
 
-  Indexes {
-    (barber_id, work_date) [unique]
-  }
-}
+    order_items {
+        bigint id PK
+        bigint order_id FK
+        bigint product_id FK
+        varchar product_name
+        int quantity
+        decimal unit_price
+        decimal subtotal
+    }
 
-Table products {
-  id bigint [pk, increment]
-  name varchar(120) [not null]
-  type varchar(20) [not null] // supply, retail
-  description text
-  photo_path varchar
-  category varchar(60)
-  price decimal(10,2)
-  stock int [default: 0]
-  stock_reserved int [default: 0]
-  min_stock int [default: 0]
-  unit varchar(30) [default: 'pz']
-  supplier_name varchar(120)
-  is_active boolean [default: true]
-  created_at timestamp
-  updated_at timestamp
-  deleted_at timestamp
-}
+    cash_registers {
+        bigint id PK
+        bigint opened_by_user_id FK
+        bigint closed_by_user_id FK
+        timestamp opened_at
+        timestamp closed_at
+        decimal opening_balance
+        decimal expected_cash_balance
+        decimal actual_cash_balance
+        decimal difference
+        varchar status "open, closed"
+        text notes
+        timestamp created_at
+        timestamp updated_at
+    }
 
-Table inventory_movements {
-  id bigint [pk, increment]
-  product_id bigint [not null, ref: > products.id]
-  user_id bigint [not null, ref: > users.id]
-  type varchar(25) [not null] // in, out, adjustment, reservation, release, sale_deduction, order_delivery
-  quantity int [not null]
-  stock_after int [not null]
-  reference_type varchar
-  reference_id bigint
-  detail varchar
-  created_at timestamp [not null]
-}
+    barber_settlements {
+        bigint id PK
+        bigint barber_id FK
+        date settlement_date
+        decimal commissions_total
+        decimal tips_total
+        decimal advances_deducted
+        decimal calculated_amount
+        decimal final_amount
+        varchar adjustment_note
+        varchar status "pending, paid"
+        bigint paid_by_user_id FK
+        timestamp paid_at
+        timestamp created_at
+        timestamp updated_at
+    }
 
-Table shipping_zones {
-  id bigint [pk, increment]
-  name varchar(120) [not null]
-  cost decimal(10,2) [not null]
-  is_active boolean [default: true]
-  created_at timestamp
-  updated_at timestamp
-}
+    barber_advances {
+        bigint id PK
+        bigint barber_id FK
+        bigint recorded_by_user_id FK
+        bigint settlement_id FK
+        decimal amount
+        date advance_date
+        varchar notes
+        varchar status "pending, deducted, cancelled"
+        timestamp created_at
+        timestamp updated_at
+    }
 
-Table orders {
-  id bigint [pk, increment]
-  order_number varchar(30) [unique, not null]
-  client_id bigint [not null, ref: > clients.id]
-  shipping_zone_id bigint [ref: > shipping_zones.id]
-  status varchar(20) [not null] // pending, paid, in_transit, delivered, cancelled
-  delivery_type varchar(20) [not null] // pickup, delivery
-  shipping_address varchar
-  payment_option varchar(25) [not null] // on_delivery, transfer_upfront
-  transfer_receipt_path varchar
-  receipt_validated_by bigint [ref: > users.id]
-  receipt_validated_at timestamp
-  subtotal decimal(10,2) [not null]
-  shipping_cost decimal(10,2) [default: 0]
-  discount_total decimal(10,2) [default: 0]
-  total decimal(10,2) [not null]
-  expires_at timestamp
-  paid_at timestamp
-  delivered_at timestamp
-  cancelled_at timestamp
-  cancelled_by_user_id bigint [ref: > users.id]
-  cancellation_reason varchar
-  created_at timestamp
-  updated_at timestamp
-}
+    sales {
+        bigint id PK
+        varchar receipt_number UK
+        bigint cash_register_id FK
+        bigint appointment_id FK,UK
+        bigint order_id FK,UK
+        bigint client_id FK
+        bigint barber_id FK
+        bigint created_by_user_id FK
+        varchar status "paid, pending_payment, pending_discount_approval, cancelled"
+        decimal subtotal
+        decimal discount_total
+        decimal tip_amount
+        decimal total
+        timestamp paid_at
+        timestamp cancelled_at
+        bigint cancelled_by_user_id FK
+        varchar cancellation_reason
+        timestamp created_at
+        timestamp updated_at
+    }
 
-Table order_items {
-  id bigint [pk, increment]
-  order_id bigint [not null, ref: > orders.id]
-  product_id bigint [not null, ref: > products.id]
-  product_name varchar(120) [not null]
-  quantity int [not null]
-  unit_price decimal(10,2) [not null]
-  subtotal decimal(10,2) [not null]
-}
+    sale_items {
+        bigint id PK
+        bigint sale_id FK
+        varchar item_type "service, product"
+        bigint service_id FK
+        bigint product_id FK
+        bigint barber_id FK
+        varchar pricing_tier "appointment, walk_in, retail"
+        varchar item_name
+        int quantity
+        decimal unit_price
+        decimal discount_amount
+        decimal line_total
+        decimal commission_rate
+        decimal commission_amount
+        bigint settlement_id FK
+        timestamp created_at
+        timestamp updated_at
+    }
 
-Table cash_registers {
-  id bigint [pk, increment]
-  opened_by_user_id bigint [not null, ref: > users.id]
-  closed_by_user_id bigint [ref: > users.id]
-  opened_at timestamp [not null]
-  closed_at timestamp
-  opening_balance decimal(10,2) [not null]
-  expected_cash_balance decimal(10,2)
-  actual_cash_balance decimal(10,2)
-  difference decimal(10,2)
-  status varchar(20) [default: 'open'] // open, closed
-  notes text
-  created_at timestamp
-  updated_at timestamp
-}
+    sale_payments {
+        bigint id PK
+        bigint sale_id FK
+        varchar method "cash, transfer"
+        decimal amount
+        varchar reference
+        timestamp paid_at
+        timestamp created_at
+        timestamp updated_at
+    }
 
-Table barber_settlements {
-  id bigint [pk, increment]
-  barber_id bigint [not null, ref: > barbers.id]
-  settlement_date date [not null]
-  commissions_total decimal(10,2) [default: 0]
-  tips_total decimal(10,2) [default: 0]
-  advances_deducted decimal(10,2) [default: 0]
-  calculated_amount decimal(10,2) [not null]
-  final_amount decimal(10,2) [not null]
-  adjustment_note varchar
-  status varchar(20) [default: 'pending'] // pending, paid
-  paid_by_user_id bigint [ref: > users.id]
-  paid_at timestamp
-  created_at timestamp
-  updated_at timestamp
-}
+    sale_discounts {
+        bigint id PK
+        bigint sale_id FK
+        bigint sale_item_id FK
+        bigint promotion_id FK
+        varchar coupon_code
+        bigint applied_by_user_id FK
+        bigint approved_by_user_id FK
+        decimal original_amount
+        decimal discount_amount
+        varchar reason_type "promotion, frequent_client, price_correction, other"
+        varchar reason_note
+        varchar status "applied, pending_approval, rejected"
+        timestamp created_at
+        timestamp updated_at
+    }
 
-Table barber_advances {
-  id bigint [pk, increment]
-  barber_id bigint [not null, ref: > barbers.id]
-  recorded_by_user_id bigint [not null, ref: > users.id]
-  settlement_id bigint [ref: > barber_settlements.id]
-  amount decimal(10,2) [not null]
-  advance_date date [not null]
-  notes varchar
-  status varchar(20) [default: 'pending'] // pending, deducted, cancelled
-  created_at timestamp
-  updated_at timestamp
-}
+    cash_movements {
+        bigint id PK
+        bigint cash_register_id FK
+        bigint user_id FK
+        varchar type "opening, sale_income, tip_in, expense, barber_advance, barber_settlement, refund, adjustment"
+        varchar direction "in, out"
+        varchar payment_method "cash, transfer"
+        decimal amount
+        varchar category
+        varchar description
+        varchar reference_type
+        bigint reference_id
+        timestamp occurred_at
+        timestamp created_at
+    }
 
-Table sales {
-  id bigint [pk, increment]
-  receipt_number varchar(30) [unique, not null]
-  cash_register_id bigint [ref: > cash_registers.id]
-  appointment_id bigint [unique, ref: - appointments.id]
-  order_id bigint [unique, ref: - orders.id]
-  client_id bigint [ref: > clients.id]
-  barber_id bigint [ref: > barbers.id]
-  created_by_user_id bigint [not null, ref: > users.id]
-  status varchar(25) [not null] // paid, pending_payment, pending_discount_approval, cancelled
-  subtotal decimal(10,2) [not null]
-  discount_total decimal(10,2) [default: 0]
-  tip_amount decimal(10,2) [default: 0]
-  total decimal(10,2) [not null]
-  paid_at timestamp
-  cancelled_at timestamp
-  cancelled_by_user_id bigint [ref: > users.id]
-  cancellation_reason varchar
-  created_at timestamp
-  updated_at timestamp
-}
+    portfolio_photos {
+        bigint id PK
+        bigint barber_id FK
+        bigint service_id FK
+        bigint uploaded_by_user_id FK
+        varchar photo_path
+        varchar title
+        boolean is_visible
+        timestamp created_at
+        timestamp updated_at
+        timestamp deleted_at
+    }
 
-Table sale_items {
-  id bigint [pk, increment]
-  sale_id bigint [not null, ref: > sales.id]
-  item_type varchar(20) [not null] // service, product
-  service_id bigint [ref: > services.id]
-  product_id bigint [ref: > products.id]
-  barber_id bigint [ref: > barbers.id]
-  pricing_tier varchar(20) // appointment, walk_in, retail
-  item_name varchar(120) [not null]
-  quantity int [default: 1]
-  unit_price decimal(10,2) [not null]
-  discount_amount decimal(10,2) [default: 0]
-  line_total decimal(10,2) [not null]
-  commission_rate decimal(5,2) [default: 0]
-  commission_amount decimal(10,2) [default: 0]
-  settlement_id bigint [ref: > barber_settlements.id]
-  created_at timestamp
-  updated_at timestamp
-}
+    reviews {
+        bigint id PK
+        bigint client_id FK
+        bigint barber_id FK
+        bigint sale_item_id FK,UK
+        bigint appointment_id FK
+        tinyint rating
+        text comment
+        text admin_reply
+        timestamp admin_replied_at
+        boolean is_visible
+        timestamp created_at
+        timestamp updated_at
+        timestamp deleted_at
+    }
 
-Table sale_payments {
-  id bigint [pk, increment]
-  sale_id bigint [not null, ref: > sales.id]
-  method varchar(20) [not null] // cash, transfer
-  amount decimal(10,2) [not null]
-  reference varchar(100)
-  paid_at timestamp [not null]
-  created_at timestamp
-  updated_at timestamp
-}
+    settings {
+        bigint id PK
+        varchar key UK
+        text value
+        varchar type
+        varchar group
+        boolean is_encrypted
+        timestamp created_at
+        timestamp updated_at
+    }
 
-Table sale_discounts {
-  id bigint [pk, increment]
-  sale_id bigint [not null, ref: > sales.id]
-  sale_item_id bigint [ref: > sale_items.id]
-  promotion_id bigint [ref: > promotions.id]
-  coupon_code varchar(40)
-  applied_by_user_id bigint [not null, ref: > users.id]
-  approved_by_user_id bigint [ref: > users.id]
-  original_amount decimal(10,2) [not null]
-  discount_amount decimal(10,2) [not null]
-  reason_type varchar(30) [not null] // promotion, frequent_client, price_correction, other
-  reason_note varchar
-  status varchar(25) [default: 'applied'] // applied, pending_approval, rejected
-  created_at timestamp [not null]
-  updated_at timestamp
-}
+    notifications {
+        uuid id PK
+        varchar type
+        varchar notifiable_type
+        bigint notifiable_id
+        text data
+        timestamp read_at
+        timestamp created_at
+        timestamp updated_at
+    }
 
-Table cash_movements {
-  id bigint [pk, increment]
-  cash_register_id bigint [ref: > cash_registers.id]
-  user_id bigint [not null, ref: > users.id]
-  type varchar(25) [not null] // opening, sale_income, tip_in, expense, barber_advance, barber_settlement, refund, adjustment
-  direction varchar(10) [not null] // in, out
-  payment_method varchar(20) [not null] // cash, transfer
-  amount decimal(10,2) [not null]
-  category varchar(60)
-  description varchar [not null]
-  reference_type varchar
-  reference_id bigint
-  occurred_at timestamp [not null]
-  created_at timestamp [not null]
-}
+    audit_logs {
+        bigint id PK
+        bigint user_id FK
+        varchar action
+        varchar auditable_type
+        bigint auditable_id
+        text description
+        json old_values
+        json new_values
+        varchar ip_address
+        varchar user_agent
+        timestamp created_at
+    }
 
-Table portfolio_photos {
-  id bigint [pk, increment]
-  barber_id bigint [not null, ref: > barbers.id]
-  service_id bigint [not null, ref: > services.id]
-  uploaded_by_user_id bigint [not null, ref: > users.id]
-  photo_path varchar [not null]
-  title varchar(120)
-  is_visible boolean [default: true]
-  created_at timestamp
-  updated_at timestamp
-  deleted_at timestamp
-}
+    users ||--o| barbers : "perfil"
+    users ||--o| clients : "cuenta"
+    clients ||--o{ clients : "fusionado en"
+    clients ||--o{ client_guests : "terceros"
 
-Table reviews {
-  id bigint [pk, increment]
-  client_id bigint [not null, ref: > clients.id]
-  barber_id bigint [not null, ref: > barbers.id]
-  sale_item_id bigint [unique, not null, ref: - sale_items.id]
-  appointment_id bigint [ref: > appointments.id]
-  rating tinyint [not null]
-  comment text
-  admin_reply text
-  admin_replied_at timestamp
-  is_visible boolean [default: true]
-  created_at timestamp
-  updated_at timestamp
-  deleted_at timestamp
-}
+    services ||--o{ package_services : "paquete"
+    services ||--o{ package_services : "incluido en"
+    barbers ||--o{ barber_service : "domina"
+    services ||--o{ barber_service : "realizado por"
 
-Table settings {
-  id bigint [pk, increment]
-  key varchar(100) [unique, not null]
-  value text
-  type varchar(20) [default: 'string']
-  group varchar(40) [not null]
-  is_encrypted boolean [default: false]
-  created_at timestamp
-  updated_at timestamp
-}
+    promotions ||--|{ promotion_items : "aplica a"
 
-Table notifications {
-  id uuid [pk]
-  type varchar [not null]
-  notifiable_type varchar [not null]
-  notifiable_id bigint [not null]
-  data text [not null]
-  read_at timestamp
-  created_at timestamp
-  updated_at timestamp
-}
+    barbers ||--o{ barber_schedules : "horario"
+    barbers ||--o{ schedule_blocks : "bloqueos"
+    users ||--o{ schedule_blocks : "reporta o aprueba"
+    barbers ||--o{ attendances : "asistencia"
+    users ||--o{ attendances : "ajusta"
 
-Table audit_logs {
-  id bigint [pk, increment]
-  user_id bigint [ref: > users.id]
-  action varchar(80) [not null]
-  auditable_type varchar
-  auditable_id bigint
-  description text [not null]
-  old_values json
-  new_values json
-  ip_address varchar(45)
-  user_agent varchar
-  created_at timestamp [not null]
-}
+    clients ||--o{ appointments : "reserva"
+    barbers ||--o{ appointments : "atiende"
+    barbers ||--o{ appointments : "original"
+    services ||--o{ appointments : "corte"
+    users ||--o{ appointments : "cancela o anula falta"
+
+    products ||--o{ inventory_movements : "kardex"
+    users ||--o{ inventory_movements : "registra"
+
+    clients ||--o{ orders : "realiza"
+    shipping_zones ||--o{ orders : "envio"
+    users ||--o{ orders : "valida o cancela"
+    orders ||--|{ order_items : "contiene"
+    products ||--o{ order_items : "sku"
+
+    users ||--o{ cash_registers : "abre o cierra"
+    barbers ||--o{ barber_settlements : "liquidacion"
+    users ||--o{ barber_settlements : "paga"
+    barbers ||--o{ barber_advances : "adelanto"
+    users ||--o{ barber_advances : "registra"
+    barber_settlements ||--o{ barber_advances : "descuenta"
+
+    cash_registers ||--o{ sales : "caja"
+    appointments ||--o| sales : "cobro cita"
+    orders ||--o| sales : "cobro pedido"
+    clients ||--o{ sales : "compra"
+    barbers ||--o{ sales : "atiende"
+    users ||--o{ sales : "registra o cancela"
+
+    sales ||--|{ sale_items : "renglones"
+    services ||--o{ sale_items : "servicio"
+    products ||--o{ sale_items : "producto"
+    barbers ||--o{ sale_items : "comision"
+    barber_settlements ||--o{ sale_items : "liquidado en"
+
+    sales ||--|{ sale_payments : "pagos"
+    sales ||--o{ sale_discounts : "descuentos"
+    sale_items ||--o{ sale_discounts : "descuento renglon"
+    promotions ||--o{ sale_discounts : "promocion"
+    users ||--o{ sale_discounts : "aplica o aprueba"
+
+    cash_registers ||--o{ cash_movements : "movimientos"
+    users ||--o{ cash_movements : "registra"
+
+    barbers ||--o{ portfolio_photos : "autor"
+    services ||--o{ portfolio_photos : "corte"
+    users ||--o{ portfolio_photos : "sube"
+
+    clients ||--o{ reviews : "escribe"
+    barbers ||--o{ reviews : "recibe"
+    sale_items ||--o| reviews : "califica"
+    appointments ||--o{ reviews : "cita"
+
+    users ||--o{ audit_logs : "auditoria"
 ```
 
 ---
@@ -1118,4 +1198,16 @@ Para evitar errores de llaves foráneas al crear el esquema, las migraciones deb
 | 2026-11-04 | `0001_01_01_000002_create_jobs_table.php` | Aplicada | `jobs`, `job_batches`, `failed_jobs` | Colas de trabajo (envío de Gmail) |
 | 2026-11-04 | `2024_01_01_000000_create_passkeys_table.php` | Aplicada | `passkeys` | Soporte WebAuthn / Passkeys |
 | 2026-11-04 | `2025_08_14_170933_add_two_factor_columns_to_users_table.php` | Aplicada | `users` | Columnas 2FA de Fortify |
-| *Pendiente* | *Migraciones de dominio (Fase 1, pasos 1–12)* | Diseñada | Todas las tablas de dominio | Esquema v1.0 definido en este documento |
+| 2026-12-11 | `2026_12_11_000001_alter_users_table_for_barbershop.php` | Aplicada | `users` | Roles, Google OAuth, teléfono, username, estado activo y SoftDeletes |
+| 2026-12-11 | `2026_12_11_000002_create_barbers_table.php` | Aplicada | `barbers` | Perfiles de barberos, comisiones y permiso operativo de caja |
+| 2026-12-11 | `2026_12_11_000003_create_clients_and_client_guests_tables.php` | Aplicada | `clients`, `client_guests` | Clientes (provisionales/registrados), fusiones y terceros frecuentes |
+| 2026-12-11 | `2026_12_11_000004_create_services_tables.php` | Aplicada | `services`, `package_services`, `barber_service` | Catálogo de cortes, paquetes compuestos y servicios por barbero |
+| 2026-12-11 | `2026_12_11_000005_create_promotions_tables.php` | Aplicada | `promotions`, `promotion_items` | Promociones, cupones y relación polimórfica con servicios/productos |
+| 2026-12-11 | `2026_12_11_000006_create_schedules_and_blocks_tables.php` | Aplicada | `business_schedules`, `barber_schedules`, `schedule_blocks`, `attendances` | Horarios de negocio y barberos, ausencias/bloqueos y asistencias |
+| 2026-12-11 | `2026_12_11_000007_create_appointments_table.php` | Aplicada | `appointments` | Agenda de citas, reasignaciones y control de inasistencias |
+| 2026-12-11 | `2026_12_11_000008_create_inventory_tables.php` | Aplicada | `products`, `inventory_movements` | Insumos, productos de tienda y kardex inmutable |
+| 2026-12-11 | `2026_12_11_000009_create_orders_tables.php` | Aplicada | `shipping_zones`, `orders`, `order_items` | Zonas de envío, pedidos web y validación de comprobantes |
+| 2026-12-11 | `2026_12_11_000010_create_cash_and_settlements_tables.php` | Aplicada | `cash_registers`, `barber_settlements`, `barber_advances` | Cajas diarias, liquidaciones y adelantos a barberos |
+| 2026-12-11 | `2026_12_11_000011_create_sales_tables.php` | Aplicada | `sales`, `sale_items`, `sale_payments`, `sale_discounts`, `cash_movements` | Tickets unificados, pagos divididos, auditoría de descuentos y libro de caja |
+| 2026-12-11 | `2026_12_11_000012_create_content_and_system_tables.php` | Aplicada | `portfolio_photos`, `reviews`, `settings`, `notifications`, `audit_logs` | Galería, reseñas, configuración, notificaciones nativas y bitácora |
+| 2026-12-13 | `2026_12_13_000001_add_otp_login_and_profile_completion.php` | Aplicada | `login_otps`, `users` | Códigos OTP por correo sin contraseña, `users.name` nullable y `users.profile_completed_at` |
