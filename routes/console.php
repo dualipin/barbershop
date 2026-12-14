@@ -9,3 +9,5 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::command('appointments:send-reminders')->hourly();
+Schedule::command('orders:expire-pending')->hourly();
+Schedule::command('clients:send-return-reminders')->dailyAt('10:00');

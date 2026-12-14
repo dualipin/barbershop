@@ -13,7 +13,9 @@ import {
     Percent,
     Scissors,
     Settings,
+    ShoppingBag,
     Sparkles,
+    Star,
     Unlock,
     Users,
     X,
@@ -89,6 +91,9 @@ type Props = {
         }>;
         pendingDiscountsCount?: number;
         pendingPaymentsCount?: number;
+        pendingWebOrdersCount?: number;
+        pendingReceiptsCount?: number;
+        newReviewsCount?: number;
         discountThresholdAlerts?: Array<{
             id: string;
             title: string;
@@ -135,6 +140,9 @@ export default function AdminDashboard({
         (stats.lowStockProducts && stats.lowStockProducts.length > 0) ||
         (stats.pendingDiscountsCount ?? 0) > 0 ||
         (stats.pendingPaymentsCount ?? 0) > 0 ||
+        (stats.pendingWebOrdersCount ?? 0) > 0 ||
+        (stats.pendingReceiptsCount ?? 0) > 0 ||
+        (stats.newReviewsCount ?? 0) > 0 ||
         (stats.discountThresholdAlerts &&
             stats.discountThresholdAlerts.length > 0);
 
@@ -434,21 +442,70 @@ export default function AdminDashboard({
 
                                     {stats.lowStockProducts &&
                                         stats.lowStockProducts.length > 0 && (
-                                            <div className="flex flex-col gap-1 rounded-[2px] border border-[#262a34] bg-[#14171d] px-3.5 py-2.5 text-xs">
-                                                <span className="flex items-center gap-2 font-semibold text-[#f9fafb]">
-                                                    <Package className="h-4 w-4 text-[#f59e0b]" />
-                                                    Stock bajo en inventario:
-                                                </span>
-                                                <p className="text-[#9ba3af]">
-                                                    {stats.lowStockProducts
-                                                        .map(
-                                                            (p) =>
-                                                                `${p.name} (${p.stock}/${p.min_stock} ${p.unit})`,
-                                                        )
-                                                        .join(' · ')}
-                                                </p>
+                                            <div className="flex flex-col gap-2 rounded-[2px] border border-[#262a34] bg-[#14171d] px-3.5 py-2.5 text-xs sm:flex-row sm:items-center sm:justify-between">
+                                                <div>
+                                                    <span className="flex items-center gap-2 font-semibold text-[#f9fafb]">
+                                                        <Package className="h-4 w-4 text-[#f59e0b]" />
+                                                        Stock bajo en inventario:
+                                                    </span>
+                                                    <p className="mt-0.5 text-[#9ba3af]">
+                                                        {stats.lowStockProducts
+                                                            .map(
+                                                                (p) =>
+                                                                    `${p.name} (${p.stock}/${p.min_stock} ${p.unit})`,
+                                                            )
+                                                            .join(' · ')}
+                                                    </p>
+                                                </div>
+                                                <Link
+                                                    href="/admin/inventario"
+                                                    className="w-fit shrink-0 rounded-[2px] bg-[#f59e0b] px-3 py-1 font-bold text-[#0e1013]"
+                                                >
+                                                    Reponer stock
+                                                </Link>
                                             </div>
                                         )}
+
+                                    {((stats.pendingWebOrdersCount ?? 0) > 0 ||
+                                        (stats.pendingReceiptsCount ?? 0) > 0) && (
+                                        <div className="flex items-center justify-between rounded-[2px] border border-[#262a34] bg-[#14171d] px-3.5 py-2.5 text-xs">
+                                            <span className="flex items-center gap-2">
+                                                <ShoppingBag className="h-4 w-4 text-[#f59e0b]" />
+                                                <span>
+                                                    <strong>
+                                                        {stats.pendingWebOrdersCount ?? 0}
+                                                    </strong>{' '}
+                                                    pedido(s) web pendientes
+                                                    {(stats.pendingReceiptsCount ?? 0) > 0 &&
+                                                        ` (${stats.pendingReceiptsCount} comprobante(s) por validar)`}
+                                                </span>
+                                            </span>
+                                            <Link
+                                                href="/admin/ventas?tab=pedidos"
+                                                className="rounded-[2px] bg-[#f59e0b] px-3 py-1 font-bold text-[#0e1013]"
+                                            >
+                                                Ver pedidos
+                                            </Link>
+                                        </div>
+                                    )}
+
+                                    {(stats.newReviewsCount ?? 0) > 0 && (
+                                        <div className="flex items-center justify-between rounded-[2px] border border-[#262a34] bg-[#14171d] px-3.5 py-2.5 text-xs">
+                                            <span className="flex items-center gap-2">
+                                                <Star className="h-4 w-4 text-[#f59e0b]" />
+                                                <strong>
+                                                    {stats.newReviewsCount}
+                                                </strong>{' '}
+                                                reseña(s) nueva(s) recibidas hoy
+                                            </span>
+                                            <Link
+                                                href="/admin/resenas"
+                                                className="rounded-[2px] border border-[#3d4452] bg-[#1a1e26] px-3 py-1 font-semibold text-[#f9fafb]"
+                                            >
+                                                Moderar
+                                            </Link>
+                                        </div>
+                                    )}
 
                                     {stats.pendingAbsences?.map((abs) => (
                                         <div

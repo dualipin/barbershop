@@ -1,5 +1,13 @@
 import { Head, Link } from '@inertiajs/react';
-import { ArrowLeft, Calendar, Clock, Scissors, User } from 'lucide-react';
+import {
+    ArrowLeft,
+    Calendar,
+    Camera,
+    Clock,
+    Scissors,
+    Star,
+    User,
+} from 'lucide-react';
 
 type Props = {
     barber: {
@@ -9,6 +17,8 @@ type Props = {
         specialty: string | null;
         bio: string | null;
         status: string;
+        avg_rating: number | null;
+        reviews_count: number;
         services: Array<{
             id: number;
             name: string;
@@ -27,6 +37,20 @@ type Props = {
                 avatar_path: string | null;
             }>;
         } | null;
+        reviews?: Array<{
+            id: number;
+            client_name: string;
+            rating: number;
+            comment: string | null;
+            admin_reply: string | null;
+            created_at_label: string | null;
+        }>;
+        portfolio_photos?: Array<{
+            id: number;
+            photo_path: string;
+            title: string;
+            service_name: string;
+        }>;
     };
 };
 
@@ -67,6 +91,16 @@ export default function PublicBarberProfile({ barber }: Props) {
                                 <p className="text-sm text-[#f59e0b]">
                                     {barber.specialty || 'Barbero especialista'}
                                 </p>
+                                {barber.avg_rating !== null && (
+                                    <p className="mt-1 flex items-center gap-1.5 font-mono text-xs text-[#e2e4e9]">
+                                        <Star className="h-3.5 w-3.5 fill-[#f59e0b] text-[#f59e0b]" />
+                                        {barber.avg_rating} ({barber.reviews_count}{' '}
+                                        {barber.reviews_count === 1
+                                            ? 'reseña'
+                                            : 'reseñas'}
+                                        )
+                                    </p>
+                                )}
                             </div>
                         </div>
 
@@ -169,6 +203,81 @@ export default function PublicBarberProfile({ barber }: Props) {
                         </div>
                     )}
                 </div>
+
+                {(barber.portfolio_photos?.length ?? 0) > 0 && (
+                    <div className="space-y-4 rounded-[4px] border border-[#262a34] bg-[#14171d] p-6">
+                        <h2 className="flex items-center gap-2 font-display text-lg font-bold text-[#f9fafb]">
+                            <Camera className="h-4 w-4 text-[#f59e0b]" />
+                            Trabajos recientes
+                        </h2>
+                        <div className="grid gap-3 sm:grid-cols-3">
+                            {barber.portfolio_photos?.map((photo) => (
+                                <div
+                                    key={photo.id}
+                                    className="overflow-hidden rounded-[4px] border border-[#262a34] bg-[#0e1013]"
+                                >
+                                    <img
+                                        src={photo.photo_path}
+                                        alt={photo.title}
+                                        className="aspect-square w-full object-cover"
+                                    />
+                                    <p className="truncate px-2.5 py-1.5 text-xs text-[#e2e4e9]">
+                                        {photo.service_name}
+                                    </p>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                )}
+
+                {(barber.reviews?.length ?? 0) > 0 && (
+                    <div className="space-y-4 rounded-[4px] border border-[#262a34] bg-[#14171d] p-6">
+                        <h2 className="flex items-center gap-2 font-display text-lg font-bold text-[#f9fafb]">
+                            <Star className="h-4 w-4 text-[#f59e0b]" />
+                            Reseñas de clientes
+                        </h2>
+                        <div className="space-y-3">
+                            {barber.reviews?.map((rev) => (
+                                <div
+                                    key={rev.id}
+                                    className="space-y-1.5 rounded-[4px] border border-[#262a34] bg-[#0e1013] p-4"
+                                >
+                                    <div className="flex items-center justify-between text-xs">
+                                        <span className="font-semibold text-[#f9fafb]">
+                                            {rev.client_name}
+                                        </span>
+                                        <span className="font-mono text-[#717b8f]">
+                                            {rev.created_at_label}
+                                        </span>
+                                    </div>
+                                    <div className="flex items-center gap-0.5 text-[#f59e0b]">
+                                        {Array.from({ length: rev.rating }).map(
+                                            (_, idx) => (
+                                                <Star
+                                                    key={idx}
+                                                    className="h-3.5 w-3.5 fill-[#f59e0b]"
+                                                />
+                                            ),
+                                        )}
+                                    </div>
+                                    {rev.comment && (
+                                        <p className="text-xs text-[#e2e4e9]">
+                                            {rev.comment}
+                                        </p>
+                                    )}
+                                    {rev.admin_reply && (
+                                        <div className="mt-2 border-l-2 border-[#f59e0b] pl-3 text-xs text-[#9ba3af]">
+                                            <span className="font-semibold text-[#f59e0b]">
+                                                Respuesta del local:{' '}
+                                            </span>
+                                            {rev.admin_reply}
+                                        </div>
+                                    )}
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                )}
             </div>
         </div>
     );

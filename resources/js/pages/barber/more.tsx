@@ -45,11 +45,16 @@ export default function BarberMore() {
         },
         {
             label: 'Mis trabajos (portafolio)',
-            href: '#',
+            href: '/barbero/trabajos',
             icon: Camera,
-            ready: false,
+            ready: true,
         },
-        { label: 'Mis reseñas', href: '#', icon: Star, ready: false },
+        {
+            label: 'Mis reseñas',
+            href: '/barbero/resenas',
+            icon: Star,
+            ready: true,
+        },
     ];
 
     return (

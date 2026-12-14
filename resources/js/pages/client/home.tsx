@@ -65,7 +65,24 @@ type Props = {
         visits_count: number;
         first_visit_diff: string | null;
         habitual_barber_name: string | null;
+        message?: string | null;
     } | null;
+    returnReminder?: {
+        service_id: number;
+        service_name: string;
+        barber_id: number;
+        barber_name: string;
+        days_elapsed: number;
+    } | null;
+    promotions?: Array<{
+        id: number;
+        name: string;
+        description: string | null;
+        type_label: string;
+        value: number;
+        coupon_code: string | null;
+        ends_at_label: string;
+    }>;
     location: {
         name: string;
         address: string;
@@ -82,6 +99,8 @@ export default function ClientHome({
     nextAppointment,
     lastBooking,
     loyaltySummary,
+    returnReminder = null,
+    promotions = [],
     location,
 }: Props) {
     const whatsappDigits = location.phone.replace(/\D+/g, '');
@@ -297,6 +316,63 @@ export default function ClientHome({
                                 <Scissors className="h-4 w-4" />
                                 Nueva reserva
                             </Link>
+                        </div>
+                    </div>
+                )}
+
+                {returnReminder && (
+                    <div className="flex flex-col gap-3 rounded-[4px] border border-[#f59e0b]/40 bg-[#f59e0b]/10 p-5 sm:flex-row sm:items-center sm:justify-between">
+                        <div>
+                            <p className="font-display text-sm font-bold text-[#f9fafb]">
+                                ¿Ya toca tu próximo {returnReminder.service_name}?
+                            </p>
+                            <p className="text-xs text-[#e2e4e9]">
+                                Han pasado {returnReminder.days_elapsed} días desde tu última visita con {returnReminder.barber_name}.
+                            </p>
+                        </div>
+                        <Link
+                            href={`/reservar?servicio=${returnReminder.service_id}&barbero=${returnReminder.barber_id}`}
+                            className="w-fit shrink-0 rounded-[2px] bg-[#f59e0b] px-4 py-2 text-xs font-bold text-[#0e1013] hover:bg-[#d97706]"
+                        >
+                            Reservar ahora
+                        </Link>
+                    </div>
+                )}
+
+                {promotions.length > 0 && (
+                    <div className="space-y-3 rounded-[4px] border border-[#262a34] bg-[#14171d] p-5">
+                        <h2 className="font-display text-base font-bold text-[#f9fafb]">
+                            Promociones vigentes
+                        </h2>
+                        <div className="grid gap-3 sm:grid-cols-2">
+                            {promotions.map((promo) => (
+                                <div
+                                    key={promo.id}
+                                    className="rounded-[2px] border border-[#262a34] bg-[#0e1013] p-3.5"
+                                >
+                                    <p className="font-mono text-[10px] font-bold text-[#f59e0b] uppercase">
+                                        {promo.type_label}
+                                    </p>
+                                    <p className="mt-0.5 font-display text-sm font-bold text-[#f9fafb]">
+                                        {promo.name}
+                                    </p>
+                                    {promo.description && (
+                                        <p className="mt-0.5 text-xs text-[#9ba3af]">
+                                            {promo.description}
+                                        </p>
+                                    )}
+                                    <div className="mt-2 flex items-center justify-between text-[11px]">
+                                        {promo.coupon_code && (
+                                            <span className="font-mono text-[#f59e0b]">
+                                                Cupón: {promo.coupon_code}
+                                            </span>
+                                        )}
+                                        <span className="font-mono text-[#717b8f]">
+                                            Hasta {promo.ends_at_label}
+                                        </span>
+                                    </div>
+                                </div>
+                            ))}
                         </div>
                     </div>
                 )}

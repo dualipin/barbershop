@@ -12,7 +12,7 @@ use Illuminate\Support\Carbon;
  * @property int $id
  * @property int $client_id
  * @property int $barber_id
- * @property int $sale_item_id
+ * @property int|null $sale_item_id
  * @property int|null $appointment_id
  * @property int $rating
  * @property string|null $comment

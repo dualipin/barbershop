@@ -107,6 +107,13 @@ export default function QuickChargeCard({
     const [transferReference, setTransferReference] = useState('');
     const [splitCash, setSplitCash] = useState('');
     const [splitTransfer, setSplitTransfer] = useState('');
+    const [couponInput, setCouponInput] = useState('');
+    const [appliedCoupon, setAppliedCoupon] = useState<{
+        code: string;
+        name: string;
+        discount_amount: number;
+    } | null>(null);
+    const [validatingCoupon, setValidatingCoupon] = useState(false);
     const [submitting, setSubmitting] = useState(false);
 
     const selectedProductsList = useMemo(() => {
@@ -167,7 +174,11 @@ export default function QuickChargeCard({
         return Number(totalAuto.toFixed(2));
     })();
 
-    const afterAutoSubtotal = Math.max(0, subtotal - autoPromoDiscount);
+    const couponDiscount = appliedCoupon?.discount_amount ?? 0;
+    const afterAutoSubtotal = Math.max(
+        0,
+        subtotal - autoPromoDiscount - couponDiscount,
+    );
 
     const activeDiscount = selectedDiscount
         ? selectedDiscount
@@ -259,6 +270,7 @@ export default function QuickChargeCard({
                       reason_note: discountNote.trim() || null,
                   }
                 : null,
+            coupon_code: appliedCoupon?.code ?? null,
             tip_amount: Math.max(0, effectiveTip),
             leave_pending: leavePending,
             payments,
@@ -491,6 +503,122 @@ export default function QuickChargeCard({
                 {/* Discount Section */}
                 {showDiscount && (
                     <div className="mt-3 space-y-2.5 rounded-[4px] border border-[#262a34] bg-[#0e1013] p-3">
+                        {/* Coupon code input */}
+                        <div className="space-y-1.5 border-b border-[#262a34] pb-2.5">
+                            <p className="font-mono text-[10px] tracking-wider text-[#9ba3af] uppercase">
+                                Cupón promocional
+                            </p>
+                            <div className="flex gap-1.5">
+                                <input
+                                    type="text"
+                                    placeholder="Código de cupón"
+                                    value={couponInput}
+                                    onChange={(e) =>
+                                        setCouponInput(
+                                            e.target.value.toUpperCase(),
+                                        )
+                                    }
+                                    className="flex-1 rounded-[2px] border border-[#262a34] bg-[#14171d] px-2.5 py-1.5 font-mono text-xs text-[#f9fafb] uppercase"
+                                />
+                                <button
+                                    type="button"
+                                    disabled={
+                                        validatingCoupon ||
+                                        couponInput.trim() === ''
+                                    }
+                                    onClick={async () => {
+                                        const lines = [
+                                            ...(target.service_id
+                                                ? [
+                                                      {
+                                                          service_id:
+                                                              target.service_id,
+                                                          quantity: 1,
+                                                          unit_price:
+                                                              servicePrice,
+                                                      },
+                                                  ]
+                                                : []),
+                                            ...selectedProductsList.map(
+                                                (p) => ({
+                                                    product_id: p.id,
+                                                    quantity: p.qty,
+                                                    unit_price: p.price,
+                                                }),
+                                            ),
+                                        ];
+                                        if (lines.length === 0) return;
+                                        setValidatingCoupon(true);
+                                        try {
+                                            const xsrf = document.cookie.match(
+                                                /(?:^|;\s*)XSRF-TOKEN=([^;]+)/,
+                                            );
+                                            const res = await fetch(
+                                                '/cobros/validar-cupon',
+                                                {
+                                                    method: 'POST',
+                                                    headers: {
+                                                        'Content-Type':
+                                                            'application/json',
+                                                        Accept: 'application/json',
+                                                        'X-XSRF-TOKEN': xsrf
+                                                            ? decodeURIComponent(
+                                                                  xsrf[1],
+                                                              )
+                                                            : '',
+                                                    },
+                                                    body: JSON.stringify({
+                                                        coupon_code:
+                                                            couponInput.trim(),
+                                                        lines,
+                                                    }),
+                                                },
+                                            );
+                                            const data = await res.json();
+                                            if (!res.ok || !data.valid) {
+                                                toast.error(
+                                                    data.message ||
+                                                        'Cupón no válido.',
+                                                );
+                                                return;
+                                            }
+                                            setAppliedCoupon({
+                                                code: data.promotion
+                                                    .coupon_code,
+                                                name: data.promotion.name,
+                                                discount_amount:
+                                                    data.discount_amount,
+                                            });
+                                            toast.success(data.message);
+                                        } finally {
+                                            setValidatingCoupon(false);
+                                        }
+                                    }}
+                                    className="rounded-[2px] bg-[#f59e0b] px-3 py-1.5 text-xs font-bold text-[#0e1013] disabled:opacity-50"
+                                >
+                                    Aplicar
+                                </button>
+                                {appliedCoupon && (
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setAppliedCoupon(null);
+                                            setCouponInput('');
+                                        }}
+                                        className="rounded-[2px] border border-red-500/40 px-2 py-1 text-[11px] text-red-300"
+                                    >
+                                        Quitar
+                                    </button>
+                                )}
+                            </div>
+                            {appliedCoupon && (
+                                <p className="font-mono text-[11px] text-emerald-400">
+                                    Cupón {appliedCoupon.code} aplicado: -$
+                                    {appliedCoupon.discount_amount.toFixed(2)}
+                                </p>
+                            )}
+                        </div>
+
                         <div className="flex items-center justify-between">
                             <p className="font-mono text-[10px] tracking-wider text-[#9ba3af] uppercase">
                                 Descuentos rápidos (tope sin autorización:{' '}

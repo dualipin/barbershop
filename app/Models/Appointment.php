@@ -33,6 +33,8 @@ use Illuminate\Support\Carbon;
  * @property int|null $no_show_waived_by
  * @property string|null $no_show_waived_reason
  * @property Carbon|null $reminder_sent_at
+ * @property Carbon|null $review_requested_at
+ * @property Carbon|null $return_reminder_sent_at
  * @property Carbon|null $reschedule_requested_at
  * @property string|null $reschedule_request_reason
  * @property Carbon|null $created_at
@@ -60,6 +62,8 @@ use Illuminate\Support\Carbon;
     'no_show_waived_by',
     'no_show_waived_reason',
     'reminder_sent_at',
+    'review_requested_at',
+    'return_reminder_sent_at',
     'reschedule_requested_at',
     'reschedule_request_reason',
 ])]
@@ -163,6 +167,14 @@ class Appointment extends Model
     }
 
     /**
+     * @return HasOne<Review, $this>
+     */
+    public function review(): HasOne
+    {
+        return $this->hasOne(Review::class);
+    }
+
+    /**
      * @return array<string, string>
      */
     protected function casts(): array
@@ -178,6 +190,8 @@ class Appointment extends Model
             'no_show_marked_at' => 'datetime',
             'no_show_waived_at' => 'datetime',
             'reminder_sent_at' => 'datetime',
+            'review_requested_at' => 'datetime',
+            'return_reminder_sent_at' => 'datetime',
             'reschedule_requested_at' => 'datetime',
         ];
     }

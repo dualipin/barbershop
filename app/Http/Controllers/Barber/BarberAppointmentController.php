@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Notifications\AppointmentRescheduleRequestedNotification;
 use App\Services\AuditLogService;
 use App\Services\NoShowPolicyService;
+use App\Services\ReviewService;
 use Carbon\CarbonImmutable;
 use DomainException;
 use Illuminate\Http\RedirectResponse;
@@ -23,6 +24,7 @@ class BarberAppointmentController extends Controller
     public function __construct(
         private readonly NoShowPolicyService $noShowPolicy,
         private readonly AuditLogService $auditLog,
+        private readonly ReviewService $reviewService,
     ) {}
 
     public function start(Request $request, Appointment $appointment): RedirectResponse
@@ -71,6 +73,8 @@ class BarberAppointmentController extends Controller
         ])->save();
 
         $barber->forceFill(['availability_status' => BarberAvailability::Available])->save();
+
+        $this->reviewService->requestReviewForAppointment($appointment);
 
         $this->auditLog->record(
             action: 'appointment.completed',

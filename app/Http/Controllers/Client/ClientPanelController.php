@@ -3,12 +3,22 @@
 namespace App\Http\Controllers\Client;
 
 use App\Enums\AppointmentStatus;
+use App\Enums\OrderPaymentOption;
+use App\Enums\OrderStatus;
+use App\Enums\ProductType;
+use App\Enums\SaleItemType;
+use App\Enums\SaleStatus;
 use App\Exceptions\DuplicateServiceAppointmentException;
 use App\Exceptions\SlotConflictException;
 use App\Http\Controllers\Controller;
 use App\Models\Appointment;
 use App\Models\Barber;
 use App\Models\Client;
+use App\Models\Order;
+use App\Models\Product;
+use App\Models\Promotion;
+use App\Models\Review;
+use App\Models\SaleItem;
 use App\Models\User;
 use App\Services\AppointmentBookingService;
 use App\Services\AuditLogService;
@@ -47,6 +57,8 @@ class ClientPanelController extends Controller
         $nextAppointment = null;
         $lastBooking = null;
         $loyaltySummary = null;
+        $returnReminder = null;
+        $today = CarbonImmutable::now()->toDateString();
 
         if ($client) {
             $next = Appointment::query()
@@ -63,7 +75,7 @@ class ClientPanelController extends Controller
                 $last = Appointment::query()
                     ->where('client_id', $client->id)
                     ->whereIn('status', [AppointmentStatus::Completed->value, AppointmentStatus::Confirmed->value])
-                    ->with(['service:id,name', 'barber.user:id,name'])
+                    ->with(['service:id,name,suggested_return_days', 'barber.user:id,name'])
                     ->latest('starts_at')
                     ->first();
 
@@ -74,6 +86,20 @@ class ClientPanelController extends Controller
                         'barber_id' => $last->barber_id,
                         'barber_name' => $last->barber->user->name ?? 'Barbero',
                     ];
+
+                    if ($last->status === AppointmentStatus::Completed && $last->service->suggested_return_days) {
+                        $refDate = $last->completed_at ?? $last->starts_at;
+                        $daysElapsed = (int) $refDate->diffInDays(CarbonImmutable::now());
+                        if ($daysElapsed >= $last->service->suggested_return_days) {
+                            $returnReminder = [
+                                'service_id' => $last->service_id,
+                                'service_name' => $last->service->name,
+                                'barber_id' => $last->barber_id,
+                                'barber_name' => $last->barber->user->name ?? 'Barbero',
+                                'days_elapsed' => $daysElapsed,
+                            ];
+                        }
+                    }
                 }
             }
 
@@ -82,22 +108,65 @@ class ClientPanelController extends Controller
                 ->where('status', AppointmentStatus::Completed);
 
             $completedCount = (clone $completedQuery)->count();
-            if ($completedCount > 0) {
+            $walkInServiceCount = SaleItem::query()
+                ->where('item_type', SaleItemType::Service)
+                ->whereHas('sale', fn ($q) => $q->where('client_id', $client->id)->whereNull('appointment_id')->where('status', SaleStatus::Paid))
+                ->count();
+
+            $totalVisits = $completedCount + $walkInServiceCount;
+            if ($totalVisits > 0) {
                 $firstVisit = (clone $completedQuery)->orderBy('starts_at')->first();
                 $topBarberId = (clone $completedQuery)
                     ->selectRaw('barber_id, COUNT(*) as total')
                     ->groupBy('barber_id')
                     ->orderByDesc('total')
                     ->value('barber_id');
+
+                if (! $topBarberId) {
+                    $topBarberId = SaleItem::query()
+                        ->where('item_type', SaleItemType::Service)
+                        ->whereNotNull('barber_id')
+                        ->whereHas('sale', fn ($q) => $q->where('client_id', $client->id)->where('status', SaleStatus::Paid))
+                        ->selectRaw('barber_id, COUNT(*) as total')
+                        ->groupBy('barber_id')
+                        ->orderByDesc('total')
+                        ->value('barber_id');
+                }
+
                 $topBarber = $topBarberId ? Barber::query()->with('user:id,name')->find((int) $topBarberId) : null;
+                $firstVisitDiff = $firstVisit ? $firstVisit->starts_at->diffForHumans(null, CarbonInterface::DIFF_ABSOLUTE) : null;
+                $barberName = $topBarber?->user?->name;
 
                 $loyaltySummary = [
-                    'visits_count' => $completedCount,
-                    'first_visit_diff' => $firstVisit ? $firstVisit->starts_at->diffForHumans(null, CarbonInterface::DIFF_ABSOLUTE) : null,
-                    'habitual_barber_name' => $topBarber?->user?->name,
+                    'visits_count' => $totalVisits,
+                    'first_visit_diff' => $firstVisitDiff,
+                    'habitual_barber_name' => $barberName,
+                    'message' => ($firstVisitDiff && $barberName)
+                        ? "Llevas {$firstVisitDiff} cortándote con {$barberName}"
+                        : ($barberName ? "Tu barbero habitual es {$barberName}" : null),
                 ];
             }
         }
+
+        $promotions = Promotion::query()
+            ->where('is_active', true)
+            ->whereDate('starts_at', '<=', $today)
+            ->whereDate('ends_at', '>=', $today)
+            ->where(function ($q): void {
+                $q->whereNull('max_uses')->orWhereColumn('uses_count', '<', 'max_uses');
+            })
+            ->orderBy('ends_at')
+            ->get()
+            ->map(static fn (Promotion $p): array => [
+                'id' => $p->id,
+                'name' => $p->name,
+                'description' => $p->description,
+                'type_label' => $p->type->label(),
+                'value' => (float) $p->value,
+                'coupon_code' => $p->coupon_code,
+                'ends_at_label' => $p->ends_at->format('d/m/Y'),
+            ])
+            ->values();
 
         return Inertia::render('client/home', [
             'client' => $client ? [
@@ -110,6 +179,8 @@ class ClientPanelController extends Controller
             'nextAppointment' => $nextAppointment,
             'lastBooking' => $lastBooking,
             'loyaltySummary' => $loyaltySummary,
+            'returnReminder' => $returnReminder,
+            'promotions' => $promotions,
             'location' => [
                 'name' => (string) $this->settings->get('business.name', 'Barbería Jadhi'),
                 'address' => (string) $this->settings->get('business.address', 'Cd. Pemex, Calle del Cendi'),
@@ -143,7 +214,7 @@ class ClientPanelController extends Controller
             $past = Appointment::query()
                 ->where('client_id', $client->id)
                 ->whereNotIn('status', Appointment::activeStatusValues())
-                ->with(['service:id,name,duration_minutes', 'barber.user:id,name,avatar_path'])
+                ->with(['service:id,name,duration_minutes', 'barber.user:id,name,avatar_path', 'review:id,appointment_id,rating', 'sale.items'])
                 ->orderByDesc('starts_at')
                 ->limit(40)
                 ->get()
@@ -268,15 +339,121 @@ class ClientPanelController extends Controller
         ]);
     }
 
-    public function store(): Response
+    public function store(Request $request): Response
     {
-        return Inertia::render('client/store');
+        $client = $request->user()->client;
+        $today = CarbonImmutable::now()->toDateString();
+
+        $products = Product::query()
+            ->where('type', ProductType::Retail)
+            ->where('is_active', true)
+            ->whereRaw('(stock - stock_reserved) > 0')
+            ->orderBy('name')
+            ->get(['id', 'name', 'description', 'photo_path', 'category', 'price', 'stock', 'stock_reserved', 'unit'])
+            ->map(static fn (Product $p): array => [
+                'id' => $p->id,
+                'name' => $p->name,
+                'description' => $p->description,
+                'photo_path' => $p->photo_path,
+                'category' => $p->category,
+                'price' => (float) $p->price,
+                'available_stock' => $p->availableStock(),
+                'unit' => $p->unit,
+            ])
+            ->values();
+
+        $promotions = Promotion::query()
+            ->where('is_active', true)
+            ->whereDate('starts_at', '<=', $today)
+            ->whereDate('ends_at', '>=', $today)
+            ->where(function ($q): void {
+                $q->whereNull('max_uses')->orWhereColumn('uses_count', '<', 'max_uses');
+            })
+            ->orderBy('ends_at')
+            ->get()
+            ->map(static fn (Promotion $p): array => [
+                'id' => $p->id,
+                'name' => $p->name,
+                'description' => $p->description,
+                'type_label' => $p->type->label(),
+                'value' => (float) $p->value,
+                'coupon_code' => $p->coupon_code,
+                'ends_at_label' => $p->ends_at->format('d/m/Y'),
+            ])
+            ->values();
+
+        $orders = $client ? Order::query()
+            ->where('client_id', $client->id)
+            ->with(['items', 'shippingZone:id,name'])
+            ->latest('id')
+            ->limit(30)
+            ->get()
+            ->map(static fn (Order $o): array => [
+                'id' => $o->id,
+                'order_number' => $o->order_number,
+                'status' => $o->status->value,
+                'status_label' => $o->status->label(),
+                'delivery_type' => $o->delivery_type->value,
+                'delivery_type_label' => $o->delivery_type->label(),
+                'shipping_zone_name' => $o->shippingZone?->name,
+                'shipping_address' => $o->shipping_address,
+                'payment_option' => $o->payment_option->value,
+                'payment_option_label' => $o->payment_option->label(),
+                'transfer_receipt_path' => $o->transfer_receipt_path,
+                'subtotal' => (float) $o->subtotal,
+                'shipping_cost' => (float) $o->shipping_cost,
+                'total' => (float) $o->total,
+                'expires_at' => $o->expires_at?->format('d/m/Y H:i'),
+                'paid_at' => $o->paid_at?->format('d/m/Y H:i'),
+                'delivered_at' => $o->delivered_at?->format('d/m/Y H:i'),
+                'cancelled_at' => $o->cancelled_at?->format('d/m/Y H:i'),
+                'cancellation_reason' => $o->cancellation_reason,
+                'created_at' => $o->created_at?->format('d/m/Y H:i'),
+                'can_cancel' => $o->status === OrderStatus::Pending && $o->paid_at === null,
+                'can_upload_receipt' => $o->status === OrderStatus::Pending && $o->payment_option === OrderPaymentOption::TransferUpfront,
+                'items' => $o->items->map(static fn ($i): array => [
+                    'product_name' => $i->product_name,
+                    'quantity' => $i->quantity,
+                    'unit_price' => (float) $i->unit_price,
+                    'subtotal' => (float) $i->subtotal,
+                ])->values()->all(),
+            ])
+            ->values() : collect();
+
+        $phone = (string) $this->settings->get('business.phone', '9361033091');
+        $digits = preg_replace('/\D+/', '', $phone) ?: '9361033091';
+
+        return Inertia::render('client/store', [
+            'initialTab' => (string) $request->query('tab', 'catalogo'),
+            'products' => $products,
+            'promotions' => $promotions,
+            'orders' => $orders,
+            'whatsappUrl' => "https://wa.me/52{$digits}",
+            'bankClabe' => (string) $this->settings->get('store.bank_clabe', ''),
+            'bankQrPath' => (string) $this->settings->get('store.bank_qr_path', ''),
+        ]);
     }
 
     public function profile(Request $request): Response
     {
         $user = $request->user();
         $client = $user->client;
+
+        $reviews = $client ? Review::query()
+            ->where('client_id', $client->id)
+            ->with(['barber.user:id,name', 'saleItem:id,item_name', 'appointment.service:id,name'])
+            ->latest('id')
+            ->get()
+            ->map(static fn (Review $r): array => [
+                'id' => $r->id,
+                'barber_name' => $r->barber->user->name ?? 'Barbero',
+                'service_name' => $r->saleItem->item_name ?? $r->appointment?->service->name ?? 'Servicio',
+                'rating' => $r->rating,
+                'comment' => $r->comment,
+                'admin_reply' => $r->admin_reply,
+                'created_at' => $r->created_at?->format('d/m/Y'),
+            ])
+            ->values() : collect();
 
         return Inertia::render('client/profile', [
             'profile' => [
@@ -290,6 +467,7 @@ class ClientPanelController extends Controller
                     'order_updates' => true,
                 ],
             ],
+            'reviews' => $reviews,
         ]);
     }
 
@@ -359,6 +537,12 @@ class ClientPanelController extends Controller
     private function serializeAppointment(Appointment $appointment): array
     {
         $policy = $this->bookingService->canClientModify($appointment);
+        $review = $appointment->relationLoaded('review') ? $appointment->review : null;
+        $saleItem = $appointment->relationLoaded('sale') && $appointment->sale
+            ? $appointment->sale->items->first(static fn ($i): bool => $i->item_type === SaleItemType::Service)
+            : null;
+        $saleItemReview = $saleItem ? $saleItem->review : null;
+        $resolvedReview = $review ?? $saleItemReview;
 
         return [
             'id' => $appointment->id,
@@ -378,6 +562,10 @@ class ClientPanelController extends Controller
             'modify_deadline_label' => $policy['deadline']->translatedFormat('D d/m H:i'),
             'google_calendar_url' => $this->calendarLinks->googleCalendarUrl($appointment),
             'ics_url' => route('appointments.ics', $appointment),
+            'can_review' => $appointment->status === AppointmentStatus::Completed && $resolvedReview === null,
+            'has_review' => $resolvedReview !== null,
+            'review_rating' => $resolvedReview?->rating,
+            'sale_item_id' => $saleItem?->id,
         ];
     }
 }

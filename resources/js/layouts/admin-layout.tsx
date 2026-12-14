@@ -87,12 +87,12 @@ const ADMIN_NAV_GROUPS: NavGroup[] = [
             },
             {
                 label: 'Inventario y productos',
-                href: '/admin/modulo/inventario',
+                href: '/admin/inventario',
                 icon: Package,
             },
             {
                 label: 'Promociones',
-                href: '/admin/modulo/promociones',
+                href: '/admin/promociones',
                 icon: Percent,
             },
         ],
@@ -100,8 +100,8 @@ const ADMIN_NAV_GROUPS: NavGroup[] = [
     {
         title: 'Contenido',
         items: [
-            { label: 'Galería', href: '/admin/modulo/galeria', icon: Image },
-            { label: 'Reseñas', href: '/admin/modulo/resenas', icon: Star },
+            { label: 'Galería', href: '/admin/galeria', icon: Image },
+            { label: 'Reseñas', href: '/admin/resenas', icon: Star },
         ],
     },
     {

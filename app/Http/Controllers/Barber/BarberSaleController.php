@@ -31,6 +31,7 @@ class BarberSaleController extends Controller
             'discount.value' => ['required_with:discount', 'numeric', 'min:0'],
             'discount.reason_type' => ['required_with:discount', 'string'],
             'discount.reason_note' => ['nullable', 'string', 'max:250'],
+            'coupon_code' => ['nullable', 'string', 'max:40'],
             'tip_amount' => ['nullable', 'numeric', 'min:0'],
             'leave_pending' => ['nullable', 'boolean'],
             'payments' => ['nullable', 'array'],

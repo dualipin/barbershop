@@ -1,14 +1,17 @@
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
 import {
     KeyRound,
     Landmark,
     Mail,
     Percent,
+    Plus,
     Send,
     Sparkles,
+    Trash2,
+    Truck,
     User,
 } from 'lucide-react';
-import type { FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
 import { Button } from '@/components/ui/button';
@@ -41,6 +44,12 @@ type Props = {
         bank_clabe: string;
         bank_qr_path: string;
     };
+    storeSettings?: {
+        shipping_mode: 'pickup_only' | 'flat_rate' | 'zones';
+        flat_shipping_rate: number;
+        unpaid_order_expiry_hours: number;
+        zones: Array<{ id?: number; name: string; cost: number }>;
+    };
     onboarding: {
         completed: boolean;
         completedSteps: number[];
@@ -53,8 +62,49 @@ export default function AdminSettings({
     mailSettings,
     businessSettings,
     discountSettings,
+    storeSettings,
     onboarding,
 }: Props) {
+    const [shippingMode, setShippingMode] = useState<'pickup_only' | 'flat_rate' | 'zones'>(
+        storeSettings?.shipping_mode ?? 'pickup_only',
+    );
+    const [flatRate, setFlatRate] = useState(
+        String(storeSettings?.flat_shipping_rate ?? 0),
+    );
+    const [expiryHours, setExpiryHours] = useState(
+        String(storeSettings?.unpaid_order_expiry_hours ?? 48),
+    );
+    const [zones, setZones] = useState<Array<{ name: string; cost: string }>>(
+        () =>
+            (storeSettings?.zones ?? []).map((z) => ({
+                name: z.name,
+                cost: String(z.cost),
+            })),
+    );
+    const [savingStore, setSavingStore] = useState(false);
+
+    const handleStoreSubmit = (e: FormEvent) => {
+        e.preventDefault();
+        setSavingStore(true);
+        router.post(
+            '/admin/configuracion/tienda',
+            {
+                shipping_mode: shippingMode,
+                flat_shipping_rate: Number(flatRate || 0),
+                unpaid_order_expiry_hours: Number(expiryHours || 48),
+                zones:
+                    shippingMode === 'zones'
+                        ? zones
+                              .filter((z) => z.name.trim() !== '')
+                              .map((z) => ({
+                                  name: z.name.trim(),
+                                  cost: Number(z.cost || 0),
+                              }))
+                        : [],
+            },
+            { onFinish: () => setSavingStore(false) },
+        );
+    };
     const profileForm = useForm({
         name: adminProfile.name,
         email: adminProfile.email,
@@ -545,6 +595,167 @@ export default function AdminSettings({
                     >
                         {discountBankForm.processing && <Spinner />}
                         Guardar reglas y datos bancarios
+                    </Button>
+                </form>
+
+                {/* Store Shipping & Order Expiry Settings */}
+                <form
+                    onSubmit={handleStoreSubmit}
+                    className="space-y-4 rounded-[4px] border border-[#262a34] bg-[#14171d] p-5"
+                >
+                    <h2 className="flex items-center gap-2 font-display text-base font-bold text-[#f9fafb]">
+                        <Truck className="h-4 w-4 text-[#f59e0b]" />
+                        Tienda en línea, envíos y vencimiento de pedidos
+                    </h2>
+
+                    <div className="grid gap-4 sm:grid-cols-3">
+                        <div className="space-y-1.5">
+                            <Label className="text-xs text-[#e2e4e9]">
+                                Modalidad de entrega
+                            </Label>
+                            <select
+                                value={shippingMode}
+                                onChange={(e) =>
+                                    setShippingMode(
+                                        e.target.value as
+                                            | 'pickup_only'
+                                            | 'flat_rate'
+                                            | 'zones',
+                                    )
+                                }
+                                className="w-full rounded-[2px] border border-[#262a34] bg-[#0e1013] px-3 py-2 text-sm text-[#f9fafb]"
+                            >
+                                <option value="pickup_only">
+                                    Solo recoger en barbería
+                                </option>
+                                <option value="flat_rate">
+                                    Envío con tarifa fija
+                                </option>
+                                <option value="zones">
+                                    Envío por colonia / zona
+                                </option>
+                            </select>
+                        </div>
+
+                        {shippingMode === 'flat_rate' && (
+                            <div className="space-y-1.5">
+                                <Label className="text-xs text-[#e2e4e9]">
+                                    Tarifa fija de envío ($)
+                                </Label>
+                                <Input
+                                    type="number"
+                                    min="0"
+                                    step="0.01"
+                                    value={flatRate}
+                                    onChange={(e) =>
+                                        setFlatRate(e.target.value)
+                                    }
+                                    className="rounded-[2px] border-[#262a34] bg-[#0e1013] font-mono text-[#f9fafb]"
+                                />
+                            </div>
+                        )}
+
+                        <div className="space-y-1.5">
+                            <Label className="text-xs text-[#e2e4e9]">
+                                Vencimiento de pedidos sin pago (horas)
+                            </Label>
+                            <Input
+                                type="number"
+                                min="1"
+                                max="720"
+                                value={expiryHours}
+                                onChange={(e) => setExpiryHours(e.target.value)}
+                                className="rounded-[2px] border-[#262a34] bg-[#0e1013] font-mono text-[#f9fafb]"
+                            />
+                        </div>
+                    </div>
+
+                    {shippingMode === 'zones' && (
+                        <div className="space-y-2 rounded-[4px] border border-[#262a34] bg-[#0e1013] p-4">
+                            <div className="flex items-center justify-between">
+                                <p className="text-xs font-semibold text-[#f59e0b]">
+                                    Colonias / Zonas de envío
+                                </p>
+                                <button
+                                    type="button"
+                                    onClick={() =>
+                                        setZones((prev) => [
+                                            ...prev,
+                                            { name: '', cost: '30' },
+                                        ])
+                                    }
+                                    className="inline-flex items-center gap-1 rounded-[2px] border border-[#3d4452] bg-[#14171d] px-2.5 py-1 text-xs text-[#f9fafb]"
+                                >
+                                    <Plus className="h-3.5 w-3.5" />
+                                    Agregar zona
+                                </button>
+                            </div>
+                            {zones.map((z, idx) => (
+                                <div key={idx} className="flex gap-2">
+                                    <Input
+                                        placeholder="Nombre de colonia/zona"
+                                        value={z.name}
+                                        onChange={(e) =>
+                                            setZones((prev) =>
+                                                prev.map((row, i) =>
+                                                    i === idx
+                                                        ? {
+                                                              ...row,
+                                                              name: e.target
+                                                                  .value,
+                                                          }
+                                                        : row,
+                                                ),
+                                            )
+                                        }
+                                        className="rounded-[2px] border-[#262a34] bg-[#14171d] text-xs text-[#f9fafb]"
+                                    />
+                                    <Input
+                                        type="number"
+                                        min="0"
+                                        step="0.01"
+                                        placeholder="Costo"
+                                        value={z.cost}
+                                        onChange={(e) =>
+                                            setZones((prev) =>
+                                                prev.map((row, i) =>
+                                                    i === idx
+                                                        ? {
+                                                              ...row,
+                                                              cost: e.target
+                                                                  .value,
+                                                          }
+                                                        : row,
+                                                ),
+                                            )
+                                        }
+                                        className="w-28 rounded-[2px] border-[#262a34] bg-[#14171d] font-mono text-xs text-[#f9fafb]"
+                                    />
+                                    <button
+                                        type="button"
+                                        onClick={() =>
+                                            setZones((prev) =>
+                                                prev.filter(
+                                                    (_, i) => i !== idx,
+                                                ),
+                                            )
+                                        }
+                                        className="px-2 text-red-400"
+                                    >
+                                        <Trash2 className="h-4 w-4" />
+                                    </button>
+                                </div>
+                            ))}
+                        </div>
+                    )}
+
+                    <Button
+                        type="submit"
+                        disabled={savingStore}
+                        className="rounded-[2px] bg-[#f59e0b] font-bold text-[#0e1013] hover:bg-[#d97706]"
+                    >
+                        {savingStore && <Spinner />}
+                        Guardar configuración de tienda
                     </Button>
                 </form>
             </div>

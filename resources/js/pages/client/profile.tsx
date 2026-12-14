@@ -1,5 +1,5 @@
 import { Head, useForm } from '@inertiajs/react';
-import { Bell, User } from 'lucide-react';
+import { Bell, Star, User } from 'lucide-react';
 import type { FormEvent } from 'react';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
@@ -20,9 +20,18 @@ type Props = {
             order_updates: boolean;
         };
     };
+    reviews?: Array<{
+        id: number;
+        barber_name: string;
+        service_name: string;
+        rating: number;
+        comment: string | null;
+        admin_reply: string | null;
+        created_at: string | null;
+    }>;
 };
 
-export default function ClientProfile({ profile }: Props) {
+export default function ClientProfile({ profile, reviews = [] }: Props) {
     const form = useForm({
         name: profile.name,
         phone: profile.phone,
@@ -171,6 +180,55 @@ export default function ClientProfile({ profile }: Props) {
                         Guardar cambios
                     </Button>
                 </form>
+
+                {reviews.length > 0 && (
+                    <section className="space-y-3 rounded-[4px] border border-[#262a34] bg-[#14171d] p-6">
+                        <h2 className="flex items-center gap-2 font-display text-base font-bold text-[#f9fafb]">
+                            <Star className="h-4 w-4 text-[#f59e0b]" />
+                            Mis reseñas escritas
+                        </h2>
+                        <div className="space-y-3">
+                            {reviews.map((rev) => (
+                                <div
+                                    key={rev.id}
+                                    className="space-y-1.5 rounded-[2px] border border-[#262a34] bg-[#0e1013] p-3.5"
+                                >
+                                    <div className="flex items-center justify-between text-xs">
+                                        <span className="font-semibold text-[#f9fafb]">
+                                            {rev.service_name} · {rev.barber_name}
+                                        </span>
+                                        <span className="font-mono text-[#717b8f]">
+                                            {rev.created_at}
+                                        </span>
+                                    </div>
+                                    <div className="flex items-center gap-0.5 text-[#f59e0b]">
+                                        {Array.from({ length: rev.rating }).map(
+                                            (_, idx) => (
+                                                <Star
+                                                    key={idx}
+                                                    className="h-3.5 w-3.5 fill-[#f59e0b]"
+                                                />
+                                            ),
+                                        )}
+                                    </div>
+                                    {rev.comment && (
+                                        <p className="text-xs text-[#e2e4e9]">
+                                            {rev.comment}
+                                        </p>
+                                    )}
+                                    {rev.admin_reply && (
+                                        <div className="border-l-2 border-[#f59e0b] pl-3 text-xs text-[#9ba3af]">
+                                            <span className="font-semibold text-[#f59e0b]">
+                                                Respuesta del local:{' '}
+                                            </span>
+                                            {rev.admin_reply}
+                                        </div>
+                                    )}
+                                </div>
+                            ))}
+                        </div>
+                    </section>
+                )}
             </div>
         </>
     );

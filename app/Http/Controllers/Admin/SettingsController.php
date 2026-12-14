@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Enums\SettingType;
 use App\Http\Controllers\Controller;
+use App\Models\ShippingZone;
 use App\Services\AuditLogService;
 use App\Services\SettingsService;
 use Illuminate\Http\RedirectResponse;
@@ -48,6 +49,12 @@ class SettingsController extends Controller
                 'daily_alert_threshold' => (int) $this->settings->get('discounts.daily_alert_threshold', 3),
                 'bank_clabe' => (string) $this->settings->get('store.bank_clabe', ''),
                 'bank_qr_path' => (string) $this->settings->get('store.bank_qr_path', ''),
+            ],
+            'storeSettings' => [
+                'shipping_mode' => (string) $this->settings->get('store.shipping_mode', 'pickup_only'),
+                'flat_shipping_rate' => (float) $this->settings->get('store.flat_shipping_rate', 0),
+                'unpaid_order_expiry_hours' => (int) $this->settings->get('store.unpaid_order_expiry_hours', 48),
+                'zones' => ShippingZone::query()->orderBy('id')->get(['id', 'name', 'cost', 'is_active']),
             ],
             'onboarding' => [
                 'completed' => (bool) $this->settings->get('onboarding.completed', false),
@@ -172,5 +179,40 @@ class SettingsController extends Controller
         );
 
         return back()->with('success', 'Reglas de descuentos y datos bancarios guardados.');
+    }
+
+    public function updateStoreSettings(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'shipping_mode' => ['required', Rule::in(['pickup_only', 'flat_rate', 'zones'])],
+            'flat_shipping_rate' => ['nullable', 'numeric', 'min:0'],
+            'unpaid_order_expiry_hours' => ['required', 'integer', 'min:1', 'max:720'],
+            'zones' => ['nullable', 'array'],
+            'zones.*.name' => ['required_with:zones', 'string', 'max:120'],
+            'zones.*.cost' => ['required_with:zones', 'numeric', 'min:0'],
+        ]);
+
+        $this->settings->set('store.shipping_mode', $validated['shipping_mode'], SettingType::String, 'store');
+        $this->settings->set('store.flat_shipping_rate', $validated['flat_shipping_rate'] ?? 0, SettingType::Decimal, 'store');
+        $this->settings->set('store.unpaid_order_expiry_hours', $validated['unpaid_order_expiry_hours'], SettingType::Integer, 'store');
+
+        if ($validated['shipping_mode'] === 'zones') {
+            ShippingZone::query()->delete();
+            foreach ($validated['zones'] ?? [] as $zone) {
+                ShippingZone::create([
+                    'name' => trim((string) $zone['name']),
+                    'cost' => round((float) $zone['cost'], 2),
+                    'is_active' => true,
+                ]);
+            }
+        }
+
+        $this->auditLog->record(
+            'settings.store_updated',
+            'Se actualizaron las reglas de envío y vencimiento de pedidos en tienda.',
+            actor: $request->user(),
+        );
+
+        return back()->with('success', 'Reglas de tienda y envíos guardadas.');
     }
 }

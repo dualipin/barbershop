@@ -27,6 +27,8 @@ use Illuminate\Support\Carbon;
  * @property string $commission_rate
  * @property string $commission_amount
  * @property int|null $settlement_id
+ * @property Carbon|null $review_requested_at
+ * @property Carbon|null $return_reminder_sent_at
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -45,6 +47,8 @@ use Illuminate\Support\Carbon;
     'commission_rate',
     'commission_amount',
     'settlement_id',
+    'review_requested_at',
+    'return_reminder_sent_at',
 ])]
 class SaleItem extends Model
 {
@@ -118,6 +122,8 @@ class SaleItem extends Model
             'line_total' => 'decimal:2',
             'commission_rate' => 'decimal:2',
             'commission_amount' => 'decimal:2',
+            'review_requested_at' => 'datetime',
+            'return_reminder_sent_at' => 'datetime',
         ];
     }
 }

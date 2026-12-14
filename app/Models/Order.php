@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\DeliveryType;
 use App\Enums\OrderPaymentOption;
 use App\Enums\OrderStatus;
+use App\Enums\PaymentMethod;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -22,6 +23,7 @@ use Illuminate\Support\Carbon;
  * @property DeliveryType $delivery_type
  * @property string|null $shipping_address
  * @property OrderPaymentOption $payment_option
+ * @property PaymentMethod|null $payment_method
  * @property string|null $transfer_receipt_path
  * @property int|null $receipt_validated_by
  * @property Carbon|null $receipt_validated_at
@@ -46,6 +48,7 @@ use Illuminate\Support\Carbon;
     'delivery_type',
     'shipping_address',
     'payment_option',
+    'payment_method',
     'transfer_receipt_path',
     'receipt_validated_by',
     'receipt_validated_at',
@@ -127,6 +130,7 @@ class Order extends Model
             'status' => OrderStatus::class,
             'delivery_type' => DeliveryType::class,
             'payment_option' => OrderPaymentOption::class,
+            'payment_method' => PaymentMethod::class,
             'receipt_validated_at' => 'datetime',
             'subtotal' => 'decimal:2',
             'shipping_cost' => 'decimal:2',

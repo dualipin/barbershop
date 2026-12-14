@@ -30,6 +30,10 @@ type AppointmentItem = {
     modify_deadline_label: string;
     google_calendar_url: string;
     ics_url: string;
+    can_review?: boolean;
+    has_review?: boolean;
+    review_rating?: number | null;
+    sale_item_id?: number | null;
 };
 
 type SlotItem = {
@@ -328,15 +332,21 @@ export default function ClientAppointments({
                                 </div>
 
                                 <div className="flex items-center gap-2">
-                                    {appt.status === 'completed' && (
-                                        <span
-                                            title="Disponible en Fase 4"
-                                            className="inline-flex items-center gap-1 rounded-[2px] border border-[#262a34] bg-[#0e1013] px-3 py-1.5 text-xs text-[#717b8f]"
-                                        >
-                                            <Star className="h-3.5 w-3.5" />
-                                            Calificar (Fase 4)
-                                        </span>
-                                    )}
+                                    {appt.status === 'completed' &&
+                                        (appt.has_review ? (
+                                            <span className="inline-flex items-center gap-1 rounded-[2px] border border-[#f59e0b]/40 bg-[#f59e0b]/10 px-3 py-1.5 font-mono text-xs font-semibold text-[#f59e0b]">
+                                                <Star className="h-3.5 w-3.5 fill-[#f59e0b]" />
+                                                {appt.review_rating} ★
+                                            </span>
+                                        ) : appt.can_review ? (
+                                            <Link
+                                                href={`/cliente/calificar?appointment_id=${appt.id}${appt.sale_item_id ? `&sale_item_id=${appt.sale_item_id}` : ''}`}
+                                                className="inline-flex items-center gap-1 rounded-[2px] border border-[#f59e0b] bg-[#f59e0b]/10 px-3 py-1.5 text-xs font-semibold text-[#f59e0b] hover:bg-[#f59e0b] hover:text-[#0e1013]"
+                                            >
+                                                <Star className="h-3.5 w-3.5" />
+                                                Calificar
+                                            </Link>
+                                        ) : null)}
                                     <Link
                                         href={`/reservar?servicio=${appt.service_id}&barbero=${appt.barber_id}`}
                                         className="inline-flex items-center gap-1.5 rounded-[2px] bg-[#f59e0b] px-3 py-1.5 text-xs font-bold text-[#0e1013] hover:bg-[#d97706]"

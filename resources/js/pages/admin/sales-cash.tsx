@@ -7,6 +7,8 @@ import {
     Percent,
     Printer,
     Receipt,
+    ShoppingBag,
+    Truck,
     Unlock,
     X,
     XCircle,
@@ -42,6 +44,39 @@ type SaleRecord = {
     }>;
     pending_discount_note?: string | null;
     discount_reason_note?: string | null;
+};
+
+type WebOrderRecord = {
+    id: number;
+    order_number: string;
+    client_name: string;
+    client_phone: string | null;
+    status: string;
+    status_label: string;
+    delivery_type: string;
+    delivery_type_label: string;
+    shipping_zone_name: string | null;
+    shipping_address: string | null;
+    payment_option: string;
+    payment_option_label: string;
+    payment_method: string | null;
+    transfer_receipt_path: string | null;
+    receipt_validated_at: string | null;
+    subtotal: number;
+    shipping_cost: number;
+    total: number;
+    expires_at: string | null;
+    paid_at: string | null;
+    delivered_at: string | null;
+    cancelled_at: string | null;
+    cancellation_reason: string | null;
+    created_at: string | null;
+    items: Array<{
+        product_name: string;
+        quantity: number;
+        unit_price: number;
+        subtotal: number;
+    }>;
 };
 
 type Props = {
@@ -138,6 +173,7 @@ type Props = {
         closed_by: string;
     }>;
     barbers: Array<{ id: number; name: string }>;
+    webOrders?: WebOrderRecord[];
 };
 
 export default function AdminSalesCash({
@@ -149,12 +185,22 @@ export default function AdminSalesCash({
     discountAudit,
     pastRegisters,
     barbers,
+    webOrders = [],
 }: Props) {
     const [tab, setTab] = useState(initialTab || 'corte');
     const [receiptSale, setReceiptSale] = useState<SaleRecord | null>(null);
     const [payingSale, setPayingSale] = useState<SaleRecord | null>(null);
     const [payCash, setPayCash] = useState('');
     const [payTransfer, setPayTransfer] = useState('');
+    const [orderStatusFilter, setOrderStatusFilter] = useState('all');
+    const [previewReceiptUrl, setPreviewReceiptUrl] = useState<string | null>(
+        null,
+    );
+    const [deliveringOrder, setDeliveringOrder] =
+        useState<WebOrderRecord | null>(null);
+    const [deliveryPayMethod, setDeliveryPayMethod] = useState<
+        'cash' | 'transfer'
+    >('cash');
 
     const openForm = useForm({ opening_balance: '500', notes: '' });
     const expenseForm = useForm({
@@ -251,6 +297,10 @@ export default function AdminSalesCash({
                         {
                             id: 'pendientes',
                             label: `Pendientes (${pendingSales.length})`,
+                        },
+                        {
+                            id: 'pedidos',
+                            label: `Pedidos web (${webOrders.filter((o) => o.status === 'pending').length})`,
                         },
                         { id: 'ventas', label: 'Historial de ventas' },
                         { id: 'descuentos', label: 'Descuentos por barbero' },
@@ -909,7 +959,316 @@ export default function AdminSalesCash({
                         )}
                     </div>
                 )}
+
+                {tab === 'pedidos' && (
+                    <div className="space-y-4">
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                            <h2 className="font-display text-base font-bold text-[#f9fafb]">
+                                Pedidos de tienda en línea
+                            </h2>
+                            <select
+                                value={orderStatusFilter}
+                                onChange={(e) =>
+                                    setOrderStatusFilter(e.target.value)
+                                }
+                                className="rounded-[2px] border border-[#262a34] bg-[#14171d] px-3 py-1.5 text-xs text-[#f9fafb]"
+                            >
+                                <option value="all">Todos los estados</option>
+                                <option value="pending">Pendiente</option>
+                                <option value="paid">Pagado</option>
+                                <option value="in_transit">En camino</option>
+                                <option value="delivered">Entregado</option>
+                                <option value="cancelled">Cancelado</option>
+                            </select>
+                        </div>
+
+                        {webOrders.filter(
+                            (o) =>
+                                orderStatusFilter === 'all' ||
+                                o.status === orderStatusFilter,
+                        ).length === 0 ? (
+                            <div className="rounded-[4px] border border-[#262a34] bg-[#14171d] p-8 text-center text-sm text-[#9ba3af]">
+                                No hay pedidos web con este filtro.
+                            </div>
+                        ) : (
+                            <div className="space-y-3">
+                                {webOrders
+                                    .filter(
+                                        (o) =>
+                                            orderStatusFilter === 'all' ||
+                                            o.status === orderStatusFilter,
+                                    )
+                                    .map((order) => (
+                                        <div
+                                            key={order.id}
+                                            className="space-y-3 rounded-[4px] border border-[#262a34] bg-[#14171d] p-4"
+                                        >
+                                            <div className="flex flex-wrap items-start justify-between gap-3">
+                                                <div>
+                                                    <div className="flex items-center gap-2">
+                                                        <ShoppingBag className="h-4 w-4 text-[#f59e0b]" />
+                                                        <span className="font-mono text-sm font-bold text-[#f9fafb]">
+                                                            {order.order_number}
+                                                        </span>
+                                                        <span className="rounded-[2px] bg-[#f59e0b]/15 px-2 py-0.5 font-mono text-[10px] font-bold text-[#f59e0b]">
+                                                            {order.status_label}
+                                                        </span>
+                                                    </div>
+                                                    <p className="mt-1 text-xs text-[#e2e4e9]">
+                                                        {order.client_name}{' '}
+                                                        {order.client_phone &&
+                                                            `(${order.client_phone})`}{' '}
+                                                        ·{' '}
+                                                        {
+                                                            order.delivery_type_label
+                                                        }{' '}
+                                                        {order.shipping_zone_name &&
+                                                            `(${order.shipping_zone_name})`}
+                                                    </p>
+                                                    {order.shipping_address && (
+                                                        <p className="text-xs text-[#9ba3af]">
+                                                            Dirección:{' '}
+                                                            {
+                                                                order.shipping_address
+                                                            }
+                                                        </p>
+                                                    )}
+                                                    <p className="text-xs text-[#9ba3af]">
+                                                        Pago:{' '}
+                                                        {
+                                                            order.payment_option_label
+                                                        }{' '}
+                                                        · Creado:{' '}
+                                                        {order.created_at}
+                                                    </p>
+                                                </div>
+
+                                                <div className="text-right font-mono">
+                                                    <p className="text-base font-bold text-[#f59e0b]">
+                                                        $
+                                                        {order.total.toFixed(2)}{' '}
+                                                        MXN
+                                                    </p>
+                                                    {order.shipping_cost >
+                                                        0 && (
+                                                        <p className="text-[10px] text-[#9ba3af]">
+                                                            Incluye envío $
+                                                            {order.shipping_cost.toFixed(
+                                                                2,
+                                                            )}
+                                                        </p>
+                                                    )}
+                                                </div>
+                                            </div>
+
+                                            <div className="rounded-[2px] border border-[#262a34] bg-[#0e1013] px-3 py-2 text-xs text-[#e2e4e9]">
+                                                {order.items.map((it, idx) => (
+                                                    <div
+                                                        key={idx}
+                                                        className="flex justify-between py-0.5"
+                                                    >
+                                                        <span>
+                                                            {it.quantity}×{' '}
+                                                            {it.product_name}
+                                                        </span>
+                                                        <span className="font-mono">
+                                                            $
+                                                            {it.subtotal.toFixed(
+                                                                2,
+                                                            )}
+                                                        </span>
+                                                    </div>
+                                                ))}
+                                            </div>
+
+                                            <div className="flex flex-wrap items-center gap-2">
+                                                {order.transfer_receipt_path && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                            setPreviewReceiptUrl(
+                                                                order.transfer_receipt_path,
+                                                            )
+                                                        }
+                                                        className="rounded-[2px] border border-[#f59e0b]/50 bg-[#f59e0b]/10 px-3 py-1.5 text-xs font-semibold text-[#f59e0b]"
+                                                    >
+                                                        Ver comprobante
+                                                    </button>
+                                                )}
+
+                                                {order.status === 'pending' && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                            router.post(
+                                                                `/admin/pedidos/${order.id}/pagado`,
+                                                            )
+                                                        }
+                                                        className="inline-flex items-center gap-1 rounded-[2px] bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white"
+                                                    >
+                                                        <Check className="h-3.5 w-3.5" />
+                                                        Validar pago
+                                                    </button>
+                                                )}
+
+                                                {order.delivery_type ===
+                                                    'delivery' &&
+                                                    (order.status ===
+                                                        'pending' ||
+                                                        order.status ===
+                                                            'paid') && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() =>
+                                                                router.post(
+                                                                    `/admin/pedidos/${order.id}/en-camino`,
+                                                                )
+                                                            }
+                                                            className="inline-flex items-center gap-1 rounded-[2px] border border-[#3d4452] bg-[#1a1e26] px-3 py-1.5 text-xs font-semibold text-[#f9fafb]"
+                                                        >
+                                                            <Truck className="h-3.5 w-3.5 text-[#f59e0b]" />
+                                                            En camino
+                                                        </button>
+                                                    )}
+
+                                                {(order.status === 'pending' ||
+                                                    order.status === 'paid' ||
+                                                    order.status ===
+                                                        'in_transit') && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => {
+                                                            if (
+                                                                order.payment_option ===
+                                                                    'on_delivery' &&
+                                                                !order.paid_at
+                                                            ) {
+                                                                setDeliveringOrder(
+                                                                    order,
+                                                                );
+                                                            } else {
+                                                                router.post(
+                                                                    `/admin/pedidos/${order.id}/entregado`,
+                                                                );
+                                                            }
+                                                        }}
+                                                        className="inline-flex items-center gap-1 rounded-[2px] bg-[#f59e0b] px-3 py-1.5 text-xs font-bold text-[#0e1013]"
+                                                    >
+                                                        <Check className="h-3.5 w-3.5" />
+                                                        Marcar entregado
+                                                    </button>
+                                                )}
+
+                                                {(order.status === 'pending' ||
+                                                    order.status === 'paid' ||
+                                                    order.status ===
+                                                        'in_transit') && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                            router.post(
+                                                                `/admin/pedidos/${order.id}/cancelar`,
+                                                                {
+                                                                    reason: 'Cancelado por el administrador',
+                                                                },
+                                                            )
+                                                        }
+                                                        className="inline-flex items-center gap-1 rounded-[2px] border border-red-500/40 bg-red-500/10 px-3 py-1.5 text-xs font-semibold text-red-300"
+                                                    >
+                                                        <XCircle className="h-3.5 w-3.5" />
+                                                        Cancelar
+                                                    </button>
+                                                )}
+                                            </div>
+                                        </div>
+                                    ))}
+                            </div>
+                        )}
+                    </div>
+                )}
             </div>
+
+            {previewReceiptUrl && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
+                    <div className="w-full max-w-lg rounded-[4px] border border-[#3d4452] bg-[#14171d] p-4">
+                        <div className="mb-3 flex items-center justify-between">
+                            <h3 className="font-display text-sm font-bold text-[#f9fafb]">
+                                Comprobante de transferencia
+                            </h3>
+                            <button
+                                type="button"
+                                onClick={() => setPreviewReceiptUrl(null)}
+                            >
+                                <X className="h-5 w-5 text-[#9ba3af]" />
+                            </button>
+                        </div>
+                        <img
+                            src={previewReceiptUrl}
+                            alt="Comprobante"
+                            className="max-h-[75vh] w-full rounded-[2px] object-contain"
+                        />
+                    </div>
+                </div>
+            )}
+
+            {deliveringOrder && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
+                    <div className="w-full max-w-sm space-y-4 rounded-[4px] border border-[#3d4452] bg-[#14171d] p-5">
+                        <div className="flex items-center justify-between">
+                            <h3 className="font-display text-base font-bold text-[#f9fafb]">
+                                Entregar {deliveringOrder.order_number}
+                            </h3>
+                            <button
+                                type="button"
+                                onClick={() => setDeliveringOrder(null)}
+                            >
+                                <X className="h-5 w-5 text-[#9ba3af]" />
+                            </button>
+                        </div>
+                        <p className="text-xs text-[#9ba3af]">
+                            Selecciona cómo pagó el cliente al recibir ($
+                            {deliveringOrder.total.toFixed(2)}):
+                        </p>
+                        <select
+                            value={deliveryPayMethod}
+                            onChange={(e) =>
+                                setDeliveryPayMethod(
+                                    e.target.value as 'cash' | 'transfer',
+                                )
+                            }
+                            className="w-full rounded-[2px] border border-[#262a34] bg-[#0e1013] px-3 py-2 text-sm text-[#f9fafb]"
+                        >
+                            <option value="cash">Efectivo</option>
+                            <option value="transfer">Transferencia</option>
+                        </select>
+                        <div className="flex justify-end gap-2">
+                            <button
+                                type="button"
+                                onClick={() => setDeliveringOrder(null)}
+                                className="rounded-[2px] border border-[#3d4452] bg-[#1a1e26] px-3 py-1.5 text-xs text-[#e2e4e9]"
+                            >
+                                Cancelar
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    router.post(
+                                        `/admin/pedidos/${deliveringOrder.id}/entregado`,
+                                        { payment_method: deliveryPayMethod },
+                                        {
+                                            onSuccess: () =>
+                                                setDeliveringOrder(null),
+                                        },
+                                    );
+                                }}
+                                className="rounded-[2px] bg-[#f59e0b] px-4 py-1.5 text-xs font-bold text-[#0e1013]"
+                            >
+                                Confirmar entrega
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
 
             {/* Settle / Approve Payment Modal */}
             {payingSale && (

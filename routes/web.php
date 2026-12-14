@@ -8,7 +8,12 @@ use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\BarberAbsenceController as AdminBarberAbsenceController;
 use App\Http\Controllers\Admin\CashRegisterController;
 use App\Http\Controllers\Admin\ClientController as AdminClientController;
+use App\Http\Controllers\Admin\GalleryController;
+use App\Http\Controllers\Admin\InventoryController;
 use App\Http\Controllers\Admin\OnboardingController;
+use App\Http\Controllers\Admin\OrderController;
+use App\Http\Controllers\Admin\PromotionController;
+use App\Http\Controllers\Admin\ReviewController;
 use App\Http\Controllers\Admin\SaleController;
 use App\Http\Controllers\Admin\SettingsController as AdminSettingsController;
 use App\Http\Controllers\Admin\SettlementController;
@@ -25,10 +30,15 @@ use App\Http\Controllers\Barber\BarberCashRegisterController;
 use App\Http\Controllers\Barber\BarberClientController;
 use App\Http\Controllers\Barber\BarberEarningsController;
 use App\Http\Controllers\Barber\BarberPanelController;
+use App\Http\Controllers\Barber\BarberPortfolioController;
+use App\Http\Controllers\Barber\BarberReviewController;
 use App\Http\Controllers\Barber\BarberSaleController;
 use App\Http\Controllers\Barber\BarberWalkInController;
 use App\Http\Controllers\BookingController;
+use App\Http\Controllers\CheckoutController;
+use App\Http\Controllers\Client\ClientOrderController;
 use App\Http\Controllers\Client\ClientPanelController;
+use App\Http\Controllers\Client\ClientReviewController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PublicSiteController;
 use Illuminate\Http\Request;
@@ -43,6 +53,15 @@ Route::get('reservar/disponibilidad', [BookingController::class, 'availability']
 Route::post('reservar/confirmar', [BookingController::class, 'confirm'])
     ->middleware(['auth', 'active', 'profile.completed', 'role:client'])
     ->name('booking.confirm');
+
+Route::middleware(['auth', 'active', 'profile.completed', 'role:client'])->group(function () {
+    Route::get('checkout', [CheckoutController::class, 'show'])->name('checkout.show');
+    Route::post('checkout/pedidos', [CheckoutController::class, 'store'])->name('checkout.orders.store');
+});
+
+Route::post('cobros/validar-cupon', [SaleController::class, 'validateCoupon'])
+    ->middleware(['auth', 'active', 'password.changed', 'role:admin,barber'])
+    ->name('sales.validate-coupon');
 
 // Public / Guest Authentication (Mercado Libre unified style)
 Route::middleware('guest')->group(function () {
@@ -188,6 +207,37 @@ Route::prefix('admin')
         Route::put('configuracion/contrasena', [AdminSettingsController::class, 'updatePassword'])->name('settings.password');
         Route::post('configuracion/correo', [AdminSettingsController::class, 'updateMail'])->name('settings.mail');
         Route::post('configuracion/descuentos', [AdminSettingsController::class, 'updateDiscountsAndBank'])->name('settings.discounts');
+        Route::post('configuracion/tienda', [AdminSettingsController::class, 'updateStoreSettings'])->name('settings.store');
+
+        // Phase 4 Admin Operations: Inventory, Orders, Promotions, Gallery, Reviews
+        Route::get('inventario', [InventoryController::class, 'index'])->name('inventory.index');
+        Route::post('inventario', [InventoryController::class, 'store'])->name('inventory.store');
+        Route::post('inventario/{product}', [InventoryController::class, 'update'])->name('inventory.update');
+        Route::patch('inventario/{product}/estado', [InventoryController::class, 'toggleActive'])->name('inventory.toggle');
+        Route::post('inventario/{product}/movimiento', [InventoryController::class, 'storeMovement'])->name('inventory.movement');
+        Route::get('inventario/{product}/movimientos', [InventoryController::class, 'movements'])->name('inventory.movements');
+
+        Route::post('pedidos/{order}/pagado', [OrderController::class, 'markPaid'])->name('orders.paid');
+        Route::post('pedidos/{order}/en-camino', [OrderController::class, 'markInTransit'])->name('orders.in-transit');
+        Route::post('pedidos/{order}/entregado', [OrderController::class, 'markDelivered'])->name('orders.delivered');
+        Route::post('pedidos/{order}/cancelar', [OrderController::class, 'cancel'])->name('orders.cancel');
+
+        Route::get('promociones', [PromotionController::class, 'index'])->name('promotions.index');
+        Route::post('promociones', [PromotionController::class, 'store'])->name('promotions.store');
+        Route::post('promociones/{promotion}', [PromotionController::class, 'update'])->name('promotions.update');
+        Route::patch('promociones/{promotion}/estado', [PromotionController::class, 'toggleActive'])->name('promotions.toggle');
+        Route::delete('promociones/{promotion}', [PromotionController::class, 'destroy'])->name('promotions.destroy');
+
+        Route::get('galeria', [GalleryController::class, 'index'])->name('gallery.index');
+        Route::post('galeria', [GalleryController::class, 'store'])->name('gallery.store');
+        Route::patch('galeria/{portfolioPhoto}/visibilidad', [GalleryController::class, 'toggleVisibility'])->name('gallery.toggle');
+        Route::delete('galeria/{portfolioPhoto}', [GalleryController::class, 'destroy'])->name('gallery.destroy');
+        Route::post('galeria/barberos/{barber}/foto', [GalleryController::class, 'updateBarberAvatar'])->name('gallery.barber-avatar');
+
+        Route::get('resenas', [ReviewController::class, 'index'])->name('reviews.index');
+        Route::post('resenas/{review}/responder', [ReviewController::class, 'reply'])->name('reviews.reply');
+        Route::patch('resenas/{review}/visibilidad', [ReviewController::class, 'toggleVisibility'])->name('reviews.toggle');
+        Route::delete('resenas/{review}', [ReviewController::class, 'destroy'])->name('reviews.destroy');
 
         // Phase 2-5 Module Placeholders (strictly honest, zero mock data)
         Route::get('modulo/{module}', [AdminDashboardController::class, 'module'])->name('module');
@@ -220,6 +270,10 @@ Route::prefix('barbero')
         Route::post('caja/gastos', [BarberCashRegisterController::class, 'storeExpense'])->name('cash.expenses.store');
         Route::post('caja/cerrar', [BarberCashRegisterController::class, 'close'])->name('cash.close');
         Route::get('mas', [BarberPanelController::class, 'more'])->name('more');
+        Route::get('trabajos', [BarberPortfolioController::class, 'index'])->name('portfolio.index');
+        Route::post('trabajos', [BarberPortfolioController::class, 'store'])->name('portfolio.store');
+        Route::delete('trabajos/{portfolioPhoto}', [BarberPortfolioController::class, 'destroy'])->name('portfolio.destroy');
+        Route::get('resenas', [BarberReviewController::class, 'index'])->name('reviews.index');
         Route::get('perfil', [BarberPanelController::class, 'profile'])->name('profile');
         Route::patch('perfil', [BarberPanelController::class, 'updateProfile'])->name('profile.update');
         Route::put('perfil/contrasena', [BarberPanelController::class, 'updatePassword'])->name('profile.password');
@@ -235,6 +289,10 @@ Route::prefix('cliente')
         Route::post('citas/{appointment}/cancelar', [ClientPanelController::class, 'cancelAppointment'])->name('appointments.cancel');
         Route::post('citas/{appointment}/reprogramar', [ClientPanelController::class, 'rescheduleAppointment'])->name('appointments.reschedule');
         Route::get('tienda', [ClientPanelController::class, 'store'])->name('store');
+        Route::post('pedidos/{order}/cancelar', [ClientOrderController::class, 'cancel'])->name('orders.cancel');
+        Route::post('pedidos/{order}/comprobante', [ClientOrderController::class, 'uploadReceipt'])->name('orders.receipt');
+        Route::get('calificar', [ClientReviewController::class, 'create'])->name('reviews.create');
+        Route::post('resenas', [ClientReviewController::class, 'store'])->name('reviews.store');
         Route::get('perfil', [ClientPanelController::class, 'profile'])->name('profile');
         Route::patch('perfil', [ClientPanelController::class, 'updateProfile'])->name('profile.update');
     });

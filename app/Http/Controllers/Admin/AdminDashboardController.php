@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Admin;
 use App\Enums\AppointmentStatus;
 use App\Enums\AttendanceStatus;
 use App\Enums\BarberStatus;
+use App\Enums\OrderPaymentOption;
+use App\Enums\OrderStatus;
 use App\Enums\SaleItemType;
 use App\Enums\SaleStatus;
 use App\Enums\ScheduleBlockStatus;
@@ -14,7 +16,9 @@ use App\Models\Attendance;
 use App\Models\AuditLog;
 use App\Models\Barber;
 use App\Models\Client;
+use App\Models\Order;
 use App\Models\Product;
+use App\Models\Review;
 use App\Models\Sale;
 use App\Models\SaleItem;
 use App\Models\ScheduleBlock;
@@ -155,6 +159,20 @@ class AdminDashboardController extends Controller
             ->where('status', SaleStatus::PendingPayment)
             ->count();
 
+        $pendingWebOrdersCount = Order::query()
+            ->where('status', OrderStatus::Pending)
+            ->count();
+
+        $pendingReceiptsCount = Order::query()
+            ->where('status', OrderStatus::Pending)
+            ->where('payment_option', OrderPaymentOption::TransferUpfront)
+            ->whereNotNull('transfer_receipt_path')
+            ->count();
+
+        $newReviewsCount = Review::query()
+            ->where('created_at', '>=', now()->subDay())
+            ->count();
+
         $discountThresholdAlerts = $request->user()
             ->unreadNotifications()
             ->get()
@@ -207,6 +225,9 @@ class AdminDashboardController extends Controller
                 'lowStockProducts' => $lowStockProducts,
                 'pendingDiscountsCount' => $pendingDiscountsCount,
                 'pendingPaymentsCount' => $pendingPaymentsCount,
+                'pendingWebOrdersCount' => $pendingWebOrdersCount,
+                'pendingReceiptsCount' => $pendingReceiptsCount,
+                'newReviewsCount' => $newReviewsCount,
                 'discountThresholdAlerts' => $discountThresholdAlerts,
                 'recentAuditLogs' => AuditLog::query()
                     ->with('user:id,name,username')

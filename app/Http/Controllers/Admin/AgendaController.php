@@ -16,6 +16,7 @@ use App\Models\Service;
 use App\Services\AppointmentBookingService;
 use App\Services\AuditLogService;
 use App\Services\NoShowPolicyService;
+use App\Services\ReviewService;
 use App\Services\SaleService;
 use Carbon\CarbonImmutable;
 use DomainException;
@@ -32,6 +33,7 @@ class AgendaController extends Controller
         private readonly NoShowPolicyService $noShowPolicy,
         private readonly AuditLogService $auditLog,
         private readonly SaleService $saleService,
+        private readonly ReviewService $reviewService,
     ) {}
 
     public function index(Request $request): Response
@@ -297,6 +299,8 @@ class AgendaController extends Controller
             newValues: ['status' => AppointmentStatus::Completed->value],
             actor: $request->user(),
         );
+
+        $this->reviewService->requestReviewForAppointment($appointment);
 
         return back()->with('success', 'Cita marcada como completada.');
     }

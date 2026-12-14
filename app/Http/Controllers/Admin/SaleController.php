@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Sale;
+use App\Services\PromotionService;
 use App\Services\SaleService;
 use DomainException;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
@@ -13,6 +15,7 @@ class SaleController extends Controller
 {
     public function __construct(
         private readonly SaleService $saleService,
+        private readonly PromotionService $promotionService,
     ) {}
 
     public function store(Request $request): RedirectResponse
@@ -32,6 +35,7 @@ class SaleController extends Controller
             'discount.value' => ['required_with:discount', 'numeric', 'min:0'],
             'discount.reason_type' => ['required_with:discount', 'string'],
             'discount.reason_note' => ['nullable', 'string', 'max:250'],
+            'coupon_code' => ['nullable', 'string', 'max:40'],
             'tip_amount' => ['nullable', 'numeric', 'min:0'],
             'leave_pending' => ['nullable', 'boolean'],
             'payments' => ['nullable', 'array'],
@@ -124,5 +128,41 @@ class SaleController extends Controller
         }
 
         return back()->with('success', "Descuento rechazado en ticket {$sale->receipt_number}. Queda pendiente de cobro sin descuento.");
+    }
+
+    public function validateCoupon(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'coupon_code' => ['required', 'string', 'max:40'],
+            'lines' => ['required', 'array', 'min:1'],
+            'lines.*.service_id' => ['nullable', 'integer'],
+            'lines.*.product_id' => ['nullable', 'integer'],
+            'lines.*.quantity' => ['required', 'integer', 'min:1'],
+            'lines.*.unit_price' => ['required', 'numeric', 'min:0'],
+        ]);
+
+        try {
+            $result = $this->promotionService->validateCoupon(
+                (string) $validated['coupon_code'],
+                $validated['lines'],
+            );
+        } catch (DomainException $e) {
+            return response()->json([
+                'valid' => false,
+                'message' => $e->getMessage(),
+            ], 422);
+        }
+
+        return response()->json([
+            'valid' => true,
+            'promotion' => [
+                'id' => $result['promotion']->id,
+                'name' => $result['promotion']->name,
+                'coupon_code' => $result['promotion']->coupon_code,
+                'type' => $result['promotion']->type->value,
+            ],
+            'discount_amount' => $result['discount_amount'],
+            'message' => "Cupón aplicado: {$result['promotion']->name} (-\${$result['discount_amount']}).",
+        ]);
     }
 }

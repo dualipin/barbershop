@@ -9,6 +9,7 @@ use App\Enums\SaleStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Barber;
 use App\Models\CashRegister;
+use App\Models\Order;
 use App\Models\Sale;
 use App\Models\SaleDiscount;
 use App\Services\CashRegisterService;
@@ -128,6 +129,45 @@ class CashRegisterController extends Controller
             ])
             ->values();
 
+        $webOrders = Order::query()
+            ->with(['client:id,name,phone', 'shippingZone:id,name,cost', 'items'])
+            ->latest('id')
+            ->limit(80)
+            ->get()
+            ->map(static fn (Order $o): array => [
+                'id' => $o->id,
+                'order_number' => $o->order_number,
+                'client_name' => $o->client?->name ?? 'Cliente',
+                'client_phone' => $o->client?->phone,
+                'status' => $o->status->value,
+                'status_label' => $o->status->label(),
+                'delivery_type' => $o->delivery_type->value,
+                'delivery_type_label' => $o->delivery_type->label(),
+                'shipping_zone_name' => $o->shippingZone?->name,
+                'shipping_address' => $o->shipping_address,
+                'payment_option' => $o->payment_option->value,
+                'payment_option_label' => $o->payment_option->label(),
+                'payment_method' => $o->payment_method?->value,
+                'transfer_receipt_path' => $o->transfer_receipt_path,
+                'receipt_validated_at' => $o->receipt_validated_at?->format('d/m/Y H:i'),
+                'subtotal' => (float) $o->subtotal,
+                'shipping_cost' => (float) $o->shipping_cost,
+                'total' => (float) $o->total,
+                'expires_at' => $o->expires_at?->format('d/m/Y H:i'),
+                'paid_at' => $o->paid_at?->format('d/m/Y H:i'),
+                'delivered_at' => $o->delivered_at?->format('d/m/Y H:i'),
+                'cancelled_at' => $o->cancelled_at?->format('d/m/Y H:i'),
+                'cancellation_reason' => $o->cancellation_reason,
+                'created_at' => $o->created_at?->format('d/m/Y H:i'),
+                'items' => $o->items->map(static fn ($i): array => [
+                    'product_name' => $i->product_name,
+                    'quantity' => $i->quantity,
+                    'unit_price' => (float) $i->unit_price,
+                    'subtotal' => (float) $i->subtotal,
+                ])->values()->all(),
+            ])
+            ->values();
+
         return Inertia::render('admin/sales-cash', [
             'initialTab' => (string) $request->query('tab', 'corte'),
             'openRegister' => $openRegister ? [
@@ -149,6 +189,7 @@ class CashRegisterController extends Controller
             'discountAudit' => $discountAudit,
             'pastRegisters' => $pastRegisters,
             'barbers' => $barbers,
+            'webOrders' => $webOrders,
         ]);
     }
 

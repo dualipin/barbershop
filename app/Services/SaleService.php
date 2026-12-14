@@ -16,7 +16,6 @@ use App\Enums\ProductType;
 use App\Enums\PromotionType;
 use App\Enums\SaleItemType;
 use App\Enums\SaleStatus;
-use App\Enums\SettlementStatus;
 use App\Enums\UserRole;
 use App\Models\Appointment;
 use App\Models\Barber;
@@ -46,6 +45,8 @@ class SaleService
     public function __construct(
         private readonly SettingsService $settings,
         private readonly AuditLogService $auditLog,
+        private readonly PromotionService $promotionService,
+        private readonly ReviewService $reviewService,
     ) {}
 
     /**
@@ -272,7 +273,21 @@ class SaleService
 
             $subtotal = round($subtotal, 2);
             $autoDiscountTotal = round(array_sum(array_column($lines, 'auto_discount')), 2);
-            $afterAutoSubtotal = max(0.0, round($subtotal - $autoDiscountTotal, 2));
+
+            // Optional coupon code
+            $couponDiscountAmount = 0.0;
+            $couponPromotion = null;
+            if (filled($payload['coupon_code'] ?? null)) {
+                $couponResult = $this->promotionService->validateCoupon(
+                    (string) $payload['coupon_code'],
+                    $lines,
+                    $now,
+                );
+                $couponPromotion = $couponResult['promotion'];
+                $couponDiscountAmount = $couponResult['discount_amount'];
+            }
+
+            $afterAutoSubtotal = max(0.0, round($subtotal - $autoDiscountTotal - $couponDiscountAmount, 2));
 
             // Manual discount
             $manualDiscountAmount = 0.0;
@@ -311,7 +326,7 @@ class SaleService
                 }
             }
 
-            $totalDiscount = round($autoDiscountTotal + $manualDiscountAmount, 2);
+            $totalDiscount = round($autoDiscountTotal + $couponDiscountAmount + $manualDiscountAmount, 2);
             $total = max(0.0, round($subtotal - $totalDiscount, 2));
             $tipAmount = round(max(0.0, (float) ($payload['tip_amount'] ?? 0)), 2);
 
@@ -428,6 +443,23 @@ class SaleService
                 }
             }
 
+            if ($couponDiscountAmount > 0 && $couponPromotion instanceof Promotion) {
+                $couponPromotion->increment('uses_count');
+                SaleDiscount::create([
+                    'sale_id' => $sale->id,
+                    'sale_item_id' => null,
+                    'promotion_id' => $couponPromotion->id,
+                    'coupon_code' => $couponPromotion->coupon_code,
+                    'applied_by_user_id' => $actor->id,
+                    'approved_by_user_id' => $actor->id,
+                    'original_amount' => max(0.0, round($subtotal - $autoDiscountTotal, 2)),
+                    'discount_amount' => $couponDiscountAmount,
+                    'reason_type' => DiscountReason::Promotion,
+                    'reason_note' => "Cupón {$couponPromotion->coupon_code}: {$couponPromotion->name}",
+                    'status' => DiscountStatus::Applied,
+                ]);
+            }
+
             if ($manualDiscountAmount > 0 && $discountReason !== null) {
                 $discountStatus = $exceedsBarberCap
                     ? DiscountStatus::PendingApproval
@@ -490,6 +522,7 @@ class SaleService
 
             if ($saleStatus === SaleStatus::Paid) {
                 $this->finalizePaymentsAndInventory($sale, $normalizedPayments, $openRegister, $actor, $now);
+                $this->reviewService->requestReviewForSale($sale);
             }
 
             if ($appointment !== null) {
@@ -626,6 +659,7 @@ class SaleService
             ])->save();
 
             $this->finalizePaymentsAndInventory($lockedSale, $payments, $openRegister, $admin, $now);
+            $this->reviewService->requestReviewForSale($lockedSale);
 
             $this->auditLog->record(
                 action: 'discount.approved',
@@ -727,6 +761,7 @@ class SaleService
             ])->save();
 
             $this->finalizePaymentsAndInventory($lockedSale, $payments, $openRegister, $admin, $now);
+            $this->reviewService->requestReviewForSale($lockedSale);
 
             $this->auditLog->record(
                 action: 'sale.settled',
@@ -985,7 +1020,12 @@ class SaleService
             $discount = match ($promo->type) {
                 PromotionType::Percentage => round($baseAmount * ((float) $promo->value / 100), 2),
                 PromotionType::FixedAmount => round(min($baseAmount, (float) $promo->value), 2),
-                default => 0.0,
+                PromotionType::TwoForOne, PromotionType::Bundle => $this->promotionService->calculateDiscountForLines($promo, [[
+                    'service_id' => $service?->id,
+                    'product_id' => $product?->id,
+                    'quantity' => 1,
+                    'unit_price' => $baseAmount,
+                ]]),
             };
 
             if ($discount > $bestAmount) {
