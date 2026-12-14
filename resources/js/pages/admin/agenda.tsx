@@ -10,6 +10,10 @@ import {
     XCircle,
 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
+import QuickChargeCard, {
+    type QuickChargeConfig,
+    type QuickChargeTarget,
+} from '@/components/quick-charge-card';
 
 type AgendaAppointment = {
     id: number;
@@ -27,7 +31,8 @@ type AgendaAppointment = {
     time: string;
     status: string;
     status_label: string;
-    quoted_price: string;
+    quoted_price: number;
+    has_sale: boolean;
     notes: string | null;
     no_show_waived: boolean;
     reschedule_requested: boolean;
@@ -62,6 +67,7 @@ type Props = {
         appointment_price: string;
     }>;
     clients: Array<{ id: number; name: string; phone: string | null }>;
+    quickChargeConfig: QuickChargeConfig;
 };
 
 export default function AdminAgenda({
@@ -73,10 +79,14 @@ export default function AdminAgenda({
     barbers,
     services,
     clients,
+    quickChargeConfig,
 }: Props) {
     const [showNewModal, setShowNewModal] = useState(false);
     const [showBlockModal, setShowBlockModal] = useState(false);
     const [editingAppt, setEditingAppt] = useState<AgendaAppointment | null>(
+        null,
+    );
+    const [chargeTarget, setChargeTarget] = useState<QuickChargeTarget | null>(
         null,
     );
 
@@ -380,14 +390,28 @@ export default function AdminAgenda({
                                             <button
                                                 type="button"
                                                 onClick={() =>
-                                                    router.post(
-                                                        `/admin/agenda/citas/${appt.id}/completar`,
-                                                    )
+                                                    setChargeTarget({
+                                                        mode: 'appointment',
+                                                        appointment_id: appt.id,
+                                                        service_name:
+                                                            appt.service_name,
+                                                        service_price: Number(
+                                                            appt.quoted_price,
+                                                        ),
+                                                        pricing_tier_label:
+                                                            'Precio con cita',
+                                                        barber_id:
+                                                            appt.barber_id,
+                                                        barber_name:
+                                                            appt.barber_name,
+                                                        client_label:
+                                                            appt.attendee_display,
+                                                    })
                                                 }
                                                 className="inline-flex items-center gap-1 rounded-[2px] border border-emerald-500/40 bg-emerald-500/20 px-2.5 py-1.5 text-xs font-semibold text-emerald-300"
                                             >
                                                 <CheckCircle2 className="h-3.5 w-3.5" />
-                                                Completar
+                                                Completar y cobrar
                                             </button>
                                             <button
                                                 type="button"
@@ -843,6 +867,20 @@ export default function AdminAgenda({
                     </div>
                 )}
             </div>
+
+            <QuickChargeCard
+                key={
+                    chargeTarget
+                        ? `admin-agenda-${chargeTarget.appointment_id}`
+                        : 'closed'
+                }
+                open={chargeTarget !== null}
+                onClose={() => setChargeTarget(null)}
+                target={chargeTarget}
+                config={quickChargeConfig}
+                submitUrl="/admin/cobros"
+                isAdmin
+            />
         </>
     );
 }

@@ -14,6 +14,7 @@ type BarberItem = {
     status_label: string;
     availability_label: string;
     commission_rate: string;
+    can_operate_cash_register: boolean;
     services: string[];
 };
 
@@ -194,6 +195,27 @@ export default function AdminBarbers({ barbers, absences }: Props) {
                                     >
                                         Inhabilitar fechas / Ausencia
                                     </button>
+
+                                    <label className="flex cursor-pointer items-center justify-between rounded-[2px] border border-[#262a34] bg-[#0e1013] px-2.5 py-2 text-xs text-[#e2e4e9]">
+                                        <span>Puede operar caja</span>
+                                        <input
+                                            type="checkbox"
+                                            checked={
+                                                barber.can_operate_cash_register
+                                            }
+                                            onChange={(e) =>
+                                                router.patch(
+                                                    `/admin/barberos/${barber.id}/caja-permiso`,
+                                                    {
+                                                        can_operate_cash_register:
+                                                            e.target.checked,
+                                                    },
+                                                    { preserveScroll: true },
+                                                )
+                                            }
+                                            className="h-4 w-4 accent-[#f59e0b]"
+                                        />
+                                    </label>
                                 </div>
                             </div>
                         ))

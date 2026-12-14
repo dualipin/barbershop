@@ -3,11 +3,16 @@
 use App\Enums\UserRole;
 use App\Http\Controllers\Admin\AdminDashboardController;
 use App\Http\Controllers\Admin\AgendaController;
+use App\Http\Controllers\Admin\AttendanceController;
 use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\BarberAbsenceController as AdminBarberAbsenceController;
+use App\Http\Controllers\Admin\CashRegisterController;
 use App\Http\Controllers\Admin\ClientController as AdminClientController;
 use App\Http\Controllers\Admin\OnboardingController;
+use App\Http\Controllers\Admin\SaleController;
 use App\Http\Controllers\Admin\SettingsController as AdminSettingsController;
+use App\Http\Controllers\Admin\SettlementController;
+use App\Http\Controllers\Admin\WalkInController;
 use App\Http\Controllers\Auth\ForcePasswordChangeController;
 use App\Http\Controllers\Auth\GoogleAuthController;
 use App\Http\Controllers\Auth\ProfileCompletionController;
@@ -16,8 +21,12 @@ use App\Http\Controllers\Auth\UnifiedAuthController;
 use App\Http\Controllers\Barber\BarberAbsenceController;
 use App\Http\Controllers\Barber\BarberAppointmentController;
 use App\Http\Controllers\Barber\BarberAttendanceController;
+use App\Http\Controllers\Barber\BarberCashRegisterController;
 use App\Http\Controllers\Barber\BarberClientController;
+use App\Http\Controllers\Barber\BarberEarningsController;
 use App\Http\Controllers\Barber\BarberPanelController;
+use App\Http\Controllers\Barber\BarberSaleController;
+use App\Http\Controllers\Barber\BarberWalkInController;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\Client\ClientPanelController;
 use App\Http\Controllers\NotificationController;
@@ -135,10 +144,36 @@ Route::prefix('admin')
 
         Route::get('barberos', [AdminBarberAbsenceController::class, 'index'])->name('barbers.index');
         Route::patch('barberos/{barber}/estado', [AdminBarberAbsenceController::class, 'updateStatus'])->name('barbers.status');
+        Route::patch('barberos/{barber}/caja-permiso', [AdminBarberAbsenceController::class, 'updateCashPermission'])->name('barbers.cash-permission');
         Route::post('barberos/{barber}/bloquear', [AdminBarberAbsenceController::class, 'createBlockForBarber'])->name('barbers.block');
         Route::get('ausencias/{scheduleBlock}', [AdminBarberAbsenceController::class, 'showAbsence'])->name('absences.show');
         Route::post('ausencias/{scheduleBlock}/resolver', [AdminBarberAbsenceController::class, 'resolveAbsence'])->name('absences.resolve');
         Route::post('ausencias/{scheduleBlock}/rechazar', [AdminBarberAbsenceController::class, 'rejectAbsence'])->name('absences.reject');
+
+        // Phase 3 Admin Operations: Walk-in, Quick Charge, Cash Register, Settlements & Attendance
+        Route::get('sin-cita', [WalkInController::class, 'index'])->name('walk-in.index');
+
+        Route::post('cobros', [SaleController::class, 'store'])->name('sales.store');
+        Route::post('cobros/{sale}/deshacer', [SaleController::class, 'undo'])->name('sales.undo');
+        Route::post('cobros/{sale}/cancelar', [SaleController::class, 'cancel'])->name('sales.cancel');
+        Route::post('cobros/{sale}/cobrar', [SaleController::class, 'settle'])->name('sales.settle');
+        Route::post('cobros/{sale}/aprobar-descuento', [SaleController::class, 'approveDiscount'])->name('sales.approve-discount');
+        Route::post('cobros/{sale}/rechazar-descuento', [SaleController::class, 'rejectDiscount'])->name('sales.reject-discount');
+
+        Route::get('ventas', [CashRegisterController::class, 'index'])->name('sales.index');
+        Route::post('caja/abrir', [CashRegisterController::class, 'open'])->name('cash.open');
+        Route::post('caja/gastos', [CashRegisterController::class, 'storeExpense'])->name('cash.expenses.store');
+        Route::post('caja/propinas', [CashRegisterController::class, 'storeTip'])->name('cash.tips.store');
+        Route::post('caja/cerrar', [CashRegisterController::class, 'close'])->name('cash.close');
+
+        Route::get('liquidacion', [SettlementController::class, 'index'])->name('settlements.index');
+        Route::post('liquidacion/calcular', [SettlementController::class, 'calculate'])->name('settlements.calculate');
+        Route::patch('liquidacion/{settlement}/monto', [SettlementController::class, 'adjustAmount'])->name('settlements.adjust');
+        Route::post('liquidacion/{settlement}/pagar', [SettlementController::class, 'markPaid'])->name('settlements.pay');
+        Route::post('liquidacion/adelantos', [SettlementController::class, 'storeAdvance'])->name('settlements.advances.store');
+
+        Route::get('asistencia', [AttendanceController::class, 'index'])->name('attendance.index');
+        Route::post('asistencia/corregir', [AttendanceController::class, 'adjust'])->name('attendance.adjust');
 
         Route::get('clientes', [AdminClientController::class, 'index'])->name('clients.index');
         Route::get('clientes/{client}', [AdminClientController::class, 'show'])->name('clients.show');
@@ -152,6 +187,7 @@ Route::prefix('admin')
         Route::patch('configuracion/perfil', [AdminSettingsController::class, 'updateProfile'])->name('settings.profile');
         Route::put('configuracion/contrasena', [AdminSettingsController::class, 'updatePassword'])->name('settings.password');
         Route::post('configuracion/correo', [AdminSettingsController::class, 'updateMail'])->name('settings.mail');
+        Route::post('configuracion/descuentos', [AdminSettingsController::class, 'updateDiscountsAndBank'])->name('settings.discounts');
 
         // Phase 2-5 Module Placeholders (strictly honest, zero mock data)
         Route::get('modulo/{module}', [AdminDashboardController::class, 'module'])->name('module');
@@ -175,8 +211,14 @@ Route::prefix('barbero')
         Route::get('ausencias', [BarberAbsenceController::class, 'index'])->name('absences.index');
         Route::get('ausencias/citas-afectadas', [BarberAbsenceController::class, 'affectedAppointments'])->name('absences.affected');
         Route::post('ausencias', [BarberAbsenceController::class, 'store'])->name('absences.store');
-        Route::get('sin-cita', [BarberPanelController::class, 'walkIn'])->name('walk-in');
-        Route::get('ganancias', [BarberPanelController::class, 'earnings'])->name('earnings');
+        Route::get('sin-cita', [BarberWalkInController::class, 'index'])->name('walk-in');
+        Route::post('cobros', [BarberSaleController::class, 'store'])->name('sales.store');
+        Route::post('cobros/{sale}/deshacer', [BarberSaleController::class, 'undo'])->name('sales.undo');
+        Route::get('ganancias', [BarberEarningsController::class, 'index'])->name('earnings');
+        Route::get('caja', [BarberCashRegisterController::class, 'index'])->name('cash.index');
+        Route::post('caja/abrir', [BarberCashRegisterController::class, 'open'])->name('cash.open');
+        Route::post('caja/gastos', [BarberCashRegisterController::class, 'storeExpense'])->name('cash.expenses.store');
+        Route::post('caja/cerrar', [BarberCashRegisterController::class, 'close'])->name('cash.close');
         Route::get('mas', [BarberPanelController::class, 'more'])->name('more');
         Route::get('perfil', [BarberPanelController::class, 'profile'])->name('profile');
         Route::patch('perfil', [BarberPanelController::class, 'updateProfile'])->name('profile.update');

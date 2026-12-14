@@ -10,12 +10,18 @@ import {
     UserX,
 } from 'lucide-react';
 import { useState } from 'react';
+import QuickChargeCard, {
+    type QuickChargeConfig,
+    type QuickChargeTarget,
+} from '@/components/quick-charge-card';
 
 type BarberAppointment = {
     id: number;
     attendee_display: string;
     service_name: string;
     duration_minutes: number;
+    quoted_price: number;
+    has_sale: boolean;
     date_label: string;
     time_label: string;
     starts_at: string;
@@ -38,6 +44,7 @@ type Props = {
     isWalkInOnly: boolean;
     toleranceMinutes: number;
     appointments: BarberAppointment[];
+    quickChargeConfig: QuickChargeConfig;
 };
 
 export default function BarberAgenda({
@@ -47,8 +54,12 @@ export default function BarberAgenda({
     isWalkInOnly,
     toleranceMinutes,
     appointments,
+    quickChargeConfig,
 }: Props) {
     const [expandedId, setExpandedId] = useState<number | null>(null);
+    const [chargeTarget, setChargeTarget] = useState<QuickChargeTarget | null>(
+        null,
+    );
 
     const navigate = (
         nextDate: string,
@@ -286,14 +297,24 @@ export default function BarberAgenda({
                                                     <button
                                                         type="button"
                                                         onClick={() =>
-                                                            router.post(
-                                                                `/barbero/citas/${appt.id}/completar`,
-                                                            )
+                                                            setChargeTarget({
+                                                                mode: 'appointment',
+                                                                appointment_id:
+                                                                    appt.id,
+                                                                service_name:
+                                                                    appt.service_name,
+                                                                service_price:
+                                                                    appt.quoted_price,
+                                                                pricing_tier_label:
+                                                                    'Precio con cita',
+                                                                client_label:
+                                                                    appt.attendee_display,
+                                                            })
                                                         }
                                                         className="inline-flex items-center gap-1.5 rounded-[2px] bg-emerald-500 px-3 py-2 text-xs font-bold text-[#0e1013]"
                                                     >
                                                         <CheckCircle2 className="h-3.5 w-3.5" />
-                                                        Completar
+                                                        Completar y cobrar
                                                     </button>
                                                 )}
 
@@ -352,6 +373,19 @@ export default function BarberAgenda({
                     </div>
                 )}
             </div>
+
+            <QuickChargeCard
+                key={
+                    chargeTarget
+                        ? `agenda-${chargeTarget.appointment_id}`
+                        : 'closed'
+                }
+                open={chargeTarget !== null}
+                onClose={() => setChargeTarget(null)}
+                target={chargeTarget}
+                config={quickChargeConfig}
+                submitUrl="/barbero/cobros"
+            />
         </>
     );
 }

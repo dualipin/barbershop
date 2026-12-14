@@ -71,6 +71,16 @@ class DatabaseSeeder extends Seeder
             // Commercial
             ['commercial.monthly_revenue_goal', 0, SettingType::Decimal, 'commercial'],
 
+            // Discounts & Quick Charge
+            ['discounts.quick_options', [
+                ['label' => '10%', 'type' => 'percentage', 'value' => 10],
+                ['label' => '20%', 'type' => 'percentage', 'value' => 20],
+                ['label' => '$20', 'type' => 'fixed', 'value' => 20],
+                ['label' => '$50', 'type' => 'fixed', 'value' => 50],
+            ], SettingType::Json, 'discounts'],
+            ['discounts.barber_max_percent', 20, SettingType::Decimal, 'discounts'],
+            ['discounts.daily_alert_threshold', 3, SettingType::Integer, 'discounts'],
+
             // Onboarding state
             ['onboarding.completed', false, SettingType::Boolean, 'onboarding'],
             ['onboarding.completed_steps', [], SettingType::Json, 'onboarding'],

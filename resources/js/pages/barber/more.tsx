@@ -1,4 +1,4 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
 import {
     CalendarOff,
     Camera,
@@ -6,10 +6,25 @@ import {
     Star,
     User,
     Users,
+    Wallet,
 } from 'lucide-react';
+import type { SharedPageProps } from '@/types/auth';
 
 export default function BarberMore() {
+    const { auth } = usePage<SharedPageProps>().props;
+    const canOperateCash = Boolean(auth.user?.can_operate_cash_register);
+
     const items = [
+        ...(canOperateCash
+            ? [
+                  {
+                      label: 'Operar caja del local',
+                      href: '/barbero/caja',
+                      icon: Wallet,
+                      ready: true,
+                  },
+              ]
+            : []),
         {
             label: 'Mis clientes',
             href: '/barbero/clientes',
@@ -76,7 +91,7 @@ export default function BarberMore() {
                                 </span>
                             </div>
                             <span className="font-mono text-[10px] text-[#717b8f]">
-                                Fase 4
+                                Fase 5
                             </span>
                         </div>
                     );

@@ -3,13 +3,18 @@
 namespace App\Http\Controllers\Barber;
 
 use App\Enums\AppointmentStatus;
+use App\Enums\SaleItemType;
+use App\Enums\SaleStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Appointment;
 use App\Models\Attendance;
+use App\Models\Sale;
+use App\Models\SaleItem;
 use App\Models\Service;
 use App\Services\AuditLogService;
 use App\Services\AvailabilityService;
 use App\Services\NoShowPolicyService;
+use App\Services\SaleService;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -24,6 +29,7 @@ class BarberPanelController extends Controller
         private readonly AuditLogService $auditLog,
         private readonly AvailabilityService $availability,
         private readonly NoShowPolicyService $noShowPolicy,
+        private readonly SaleService $saleService,
     ) {}
 
     public function today(Request $request): Response
@@ -49,10 +55,36 @@ class BarberPanelController extends Controller
             ->where('barber_id', $barber->id)
             ->where('status', AppointmentStatus::Completed)
             ->whereDate('starts_at', $today->toDateString())
+            ->whereDoesntHave('sale')
             ->get(['id', 'quoted_price']);
 
+        $paidServiceItemsToday = SaleItem::query()
+            ->where('barber_id', $barber->id)
+            ->where('item_type', SaleItemType::Service)
+            ->whereHas('sale', fn ($q) => $q->where('status', SaleStatus::Paid)->whereDate('paid_at', $today->toDateString()))
+            ->get(['id', 'quantity', 'commission_amount']);
+
+        $paidTipsToday = (float) Sale::query()
+            ->where('barber_id', $barber->id)
+            ->where('status', SaleStatus::Paid)
+            ->whereDate('paid_at', $today->toDateString())
+            ->sum('tip_amount');
+
         $commissionRate = (float) $barber->commission_rate;
-        $estimatedEarnings = $completedToday->sum(static fn (Appointment $a): float => (float) $a->quoted_price * ($commissionRate / 100));
+        $estimatedEarnings = $completedToday->sum(static fn (Appointment $a): float => (float) $a->quoted_price * ($commissionRate / 100))
+            + $paidServiceItemsToday->sum(static fn (SaleItem $i): float => (float) $i->commission_amount)
+            + $paidTipsToday;
+
+        $completedCount = $completedToday->count() + (int) $paidServiceItemsToday->sum('quantity');
+
+        $undoDeadline = CarbonImmutable::now()->subSeconds(SaleService::UNDO_WINDOW_SECONDS);
+        $recentSale = Sale::query()
+            ->where('created_by_user_id', $request->user()->id)
+            ->where('status', SaleStatus::Paid)
+            ->where('paid_at', '>=', $undoDeadline)
+            ->with('payments')
+            ->latest('paid_at')
+            ->first();
 
         return Inertia::render('barber/today', [
             'barber' => [
@@ -77,16 +109,25 @@ class BarberPanelController extends Controller
                 'id' => $nextAppointment->id,
                 'attendee_display' => $nextAppointment->attendeeDisplayForBarber(),
                 'service_name' => $nextAppointment->service->name ?? 'Servicio',
+                'quoted_price' => (float) $nextAppointment->quoted_price,
                 'time_label' => $nextAppointment->starts_at->format('H:i'),
                 'status' => $nextAppointment->status->value,
                 'client_notes' => $nextAppointment->client->notes,
                 'appointment_notes' => $nextAppointment->notes,
             ] : null,
             'todayStats' => [
-                'completed_count' => $completedToday->count(),
+                'completed_count' => $completedCount,
                 'estimated_earnings' => round($estimatedEarnings, 2),
                 'is_walk_in_only' => $this->availability->isWalkInOnlyDate($today),
             ],
+            'quickChargeConfig' => $this->saleService->getQuickChargeConfig(),
+            'recentUndoableSale' => $recentSale ? [
+                'id' => $recentSale->id,
+                'receipt_number' => $recentSale->receipt_number,
+                'total' => (float) $recentSale->total,
+                'payment_label' => $recentSale->payments->map(fn ($p) => $p->method->label())->implode(' + '),
+                'expires_at' => $recentSale->paid_at->addSeconds(SaleService::UNDO_WINDOW_SECONDS)->toISOString(),
+            ] : null,
         ]);
     }
 
@@ -118,6 +159,7 @@ class BarberPanelController extends Controller
                 'client:id,name,notes',
                 'service:id,name,duration_minutes',
                 'barber.user:id,name',
+                'sale:id,appointment_id',
             ])
             ->orderBy('starts_at')
             ->get();
@@ -145,6 +187,8 @@ class BarberPanelController extends Controller
                 'attendee_display' => $appt->attendeeDisplayForBarber(),
                 'service_name' => $appt->service->name ?? 'Servicio',
                 'duration_minutes' => $appt->service->duration_minutes ?? 30,
+                'quoted_price' => (float) $appt->quoted_price,
+                'has_sale' => $appt->sale !== null,
                 'date_label' => $appt->starts_at->translatedFormat('D d/m'),
                 'time_label' => $appt->starts_at->format('H:i'),
                 'starts_at' => $appt->starts_at->toISOString(),
@@ -169,6 +213,7 @@ class BarberPanelController extends Controller
             'isWalkInOnly' => $this->availability->isWalkInOnlyDate($selectedDate),
             'toleranceMinutes' => $this->noShowPolicy->toleranceMinutes(),
             'appointments' => $serialized,
+            'quickChargeConfig' => $this->saleService->getQuickChargeConfig(),
         ]);
     }
 

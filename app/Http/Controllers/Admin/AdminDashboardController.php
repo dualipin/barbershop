@@ -3,16 +3,23 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Enums\AppointmentStatus;
+use App\Enums\AttendanceStatus;
 use App\Enums\BarberStatus;
+use App\Enums\SaleItemType;
+use App\Enums\SaleStatus;
 use App\Enums\ScheduleBlockStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Appointment;
+use App\Models\Attendance;
 use App\Models\AuditLog;
 use App\Models\Barber;
 use App\Models\Client;
 use App\Models\Product;
+use App\Models\Sale;
+use App\Models\SaleItem;
 use App\Models\ScheduleBlock;
 use App\Models\Service;
+use App\Services\CashRegisterService;
 use App\Services\SettingsService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -22,6 +29,7 @@ class AdminDashboardController extends Controller
 {
     public function __construct(
         private readonly SettingsService $settings,
+        private readonly CashRegisterService $cashService,
     ) {}
 
     public function index(Request $request): Response
@@ -85,12 +93,77 @@ class AdminDashboardController extends Controller
             ->where('status', BarberStatus::Active)
             ->with('user:id,name')
             ->orderBy('display_order')
+            ->get();
+
+        $todayAttendances = Attendance::query()
+            ->whereDate('work_date', $today)
             ->get()
-            ->map(static fn (Barber $b): array => [
+            ->keyBy('barber_id');
+
+        $barbersInShiftSerialized = $barbersInShift->map(static function (Barber $b) use ($todayAttendances): array {
+            $att = $todayAttendances->get($b->id);
+            $attLabel = null;
+            if ($att && $att->status === AttendanceStatus::Absent) {
+                $attLabel = 'No asistió';
+            } elseif ($att && $att->status === AttendanceStatus::ExcusedAbsence) {
+                $attLabel = 'Ausente';
+            }
+
+            return [
                 'id' => $b->id,
                 'name' => $b->user->name ?? 'Barbero',
                 'availability' => $b->availability_status->value,
-                'availability_label' => $b->availability_status->label(),
+                'availability_label' => $attLabel ?? $b->availability_status->label(),
+            ];
+        })->values();
+
+        $openRegister = $this->cashService->getCurrentOpen();
+        $todayCashSummary = $this->cashService->buildSummary($openRegister);
+
+        $todayWalkInAndApptServices = (int) SaleItem::query()
+            ->where('item_type', SaleItemType::Service)
+            ->whereHas('sale', fn ($q) => $q->where('status', SaleStatus::Paid)->whereDate('paid_at', $today))
+            ->sum('quantity');
+
+        $completedTodayAppointmentsWithoutSale = Appointment::query()
+            ->whereDate('starts_at', $today)
+            ->where('status', AppointmentStatus::Completed)
+            ->whereDoesntHave('sale')
+            ->count();
+
+        $lowStockProducts = Product::query()
+            ->where('is_active', true)
+            ->where('min_stock', '>', 0)
+            ->whereColumn('stock', '<=', 'min_stock')
+            ->orderBy('stock')
+            ->limit(6)
+            ->get(['id', 'name', 'stock', 'min_stock', 'unit'])
+            ->map(static fn (Product $p): array => [
+                'id' => $p->id,
+                'name' => $p->name,
+                'stock' => $p->stock,
+                'min_stock' => $p->min_stock,
+                'unit' => $p->unit,
+            ])
+            ->values();
+
+        $pendingDiscountsCount = Sale::query()
+            ->where('status', SaleStatus::PendingDiscountApproval)
+            ->count();
+
+        $pendingPaymentsCount = Sale::query()
+            ->where('status', SaleStatus::PendingPayment)
+            ->count();
+
+        $discountThresholdAlerts = $request->user()
+            ->unreadNotifications()
+            ->get()
+            ->filter(static fn ($n): bool => in_array($n->data['category'] ?? '', ['discount_threshold', 'discount_approval'], true))
+            ->map(static fn ($n): array => [
+                'id' => $n->id,
+                'title' => (string) ($n->data['title'] ?? 'Alerta de descuento'),
+                'message' => (string) ($n->data['message'] ?? ''),
+                'action_url' => (string) ($n->data['action_url'] ?? '/admin/ventas'),
             ])
             ->values();
 
@@ -101,12 +174,24 @@ class AdminDashboardController extends Controller
                 'skippedSteps' => is_array($skippedSteps) ? $skippedSteps : [],
                 'totalSteps' => 8,
             ],
+            'cashRegister' => $openRegister ? [
+                'id' => $openRegister->id,
+                'opened_at' => $openRegister->opened_at->format('H:i'),
+                'opening_balance' => (float) $openRegister->opening_balance,
+            ] : null,
+            'todayCashSummary' => [
+                'gross_sales' => (float) $todayCashSummary['gross_sales'],
+                'expenses_total' => (float) $todayCashSummary['expenses_total'],
+                'tips_total' => (float) $todayCashSummary['tips_total'],
+                'net_income' => (float) $todayCashSummary['net_income'],
+            ],
             'stats' => [
                 'servicesCount' => Service::query()->where('is_active', true)->count(),
                 'barbersCount' => Barber::query()->count(),
                 'productsCount' => Product::query()->where('is_active', true)->count(),
                 'clientsCount' => Client::query()->count(),
                 'todayAppointmentsCount' => Appointment::query()->whereDate('starts_at', $today)->count(),
+                'todayServicesTotal' => $todayWalkInAndApptServices + $completedTodayAppointmentsWithoutSale,
                 'todayStatusCounts' => [
                     'pending' => (int) ($todayStatusCounts[AppointmentStatus::Pending->value] ?? 0),
                     'confirmed' => (int) ($todayStatusCounts[AppointmentStatus::Confirmed->value] ?? 0),
@@ -116,9 +201,13 @@ class AdminDashboardController extends Controller
                     'no_show' => (int) ($todayStatusCounts[AppointmentStatus::NoShow->value] ?? 0),
                 ],
                 'upcomingToday' => $upcomingToday,
-                'barbersInShift' => $barbersInShift,
+                'barbersInShift' => $barbersInShiftSerialized,
                 'pendingAbsences' => $pendingAbsences,
                 'mailFailureAlerts' => $mailFailureAlerts,
+                'lowStockProducts' => $lowStockProducts,
+                'pendingDiscountsCount' => $pendingDiscountsCount,
+                'pendingPaymentsCount' => $pendingPaymentsCount,
+                'discountThresholdAlerts' => $discountThresholdAlerts,
                 'recentAuditLogs' => AuditLog::query()
                     ->with('user:id,name,username')
                     ->latest('created_at')

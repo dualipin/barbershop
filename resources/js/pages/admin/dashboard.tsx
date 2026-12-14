@@ -1,4 +1,4 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, useForm } from '@inertiajs/react';
 import {
     Activity,
     AlertTriangle,
@@ -6,15 +6,19 @@ import {
     Calendar,
     CalendarOff,
     CheckCircle2,
+    CreditCard,
     FileText,
     MailWarning,
     Package,
+    Percent,
     Scissors,
     Settings,
     Sparkles,
+    Unlock,
     Users,
+    X,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
 
 type Props = {
     onboarding: {
@@ -23,12 +27,24 @@ type Props = {
         skippedSteps: number[];
         totalSteps: number;
     };
+    cashRegister: {
+        id: number;
+        opened_at: string;
+        opening_balance: number;
+    } | null;
+    todayCashSummary: {
+        gross_sales: number;
+        expenses_total: number;
+        tips_total: number;
+        net_income: number;
+    };
     stats: {
         servicesCount: number;
         barbersCount: number;
         productsCount: number;
         clientsCount: number;
         todayAppointmentsCount: number;
+        todayServicesTotal: number;
         todayStatusCounts?: {
             pending: number;
             confirmed: number;
@@ -64,6 +80,21 @@ type Props = {
             message: string;
             created_at: string | null;
         }>;
+        lowStockProducts?: Array<{
+            id: number;
+            name: string;
+            stock: number;
+            min_stock: number;
+            unit: string;
+        }>;
+        pendingDiscountsCount?: number;
+        pendingPaymentsCount?: number;
+        discountThresholdAlerts?: Array<{
+            id: string;
+            title: string;
+            message: string;
+            action_url: string;
+        }>;
         recentAuditLogs: Array<{
             id: number;
             action: string;
@@ -78,8 +109,35 @@ type Props = {
     };
 };
 
-export default function AdminDashboard({ onboarding, stats }: Props) {
+export default function AdminDashboard({
+    onboarding,
+    cashRegister,
+    todayCashSummary,
+    stats,
+}: Props) {
     const [activeTab, setActiveTab] = useState<'hoy' | 'rendimiento'>('hoy');
+    const [showOpenCashModal, setShowOpenCashModal] = useState(false);
+    const openCashForm = useForm({
+        opening_balance: '500',
+        notes: '',
+    });
+
+    const handleOpenCash = (e: FormEvent) => {
+        e.preventDefault();
+        openCashForm.post('/admin/caja/abrir', {
+            onSuccess: () => setShowOpenCashModal(false),
+        });
+    };
+
+    const hasAnyAlert =
+        (stats.pendingAbsences && stats.pendingAbsences.length > 0) ||
+        (stats.mailFailureAlerts && stats.mailFailureAlerts.length > 0) ||
+        (stats.lowStockProducts && stats.lowStockProducts.length > 0) ||
+        (stats.pendingDiscountsCount ?? 0) > 0 ||
+        (stats.pendingPaymentsCount ?? 0) > 0 ||
+        (stats.discountThresholdAlerts &&
+            stats.discountThresholdAlerts.length > 0);
+
     const progressPercent = Math.round(
         (onboarding.completedSteps.length / onboarding.totalSteps) * 100,
     );
@@ -129,6 +187,33 @@ export default function AdminDashboard({ onboarding, stats }: Props) {
 
                 {activeTab === 'hoy' ? (
                     <div className="space-y-6">
+                        {/* First card: Abrir caja if register is not open yet */}
+                        {!cashRegister && (
+                            <div className="flex flex-col gap-4 rounded-[4px] border border-[#f59e0b] bg-[#14171d] p-5 sm:flex-row sm:items-center sm:justify-between">
+                                <div className="space-y-1">
+                                    <p className="flex items-center gap-2 font-mono text-xs font-bold tracking-wider text-[#f59e0b] uppercase">
+                                        <Unlock className="h-4 w-4" />
+                                        Caja del día cerrada
+                                    </p>
+                                    <h2 className="font-display text-lg font-bold text-[#f9fafb]">
+                                        Abre la caja para iniciar la jornada
+                                    </h2>
+                                    <p className="text-xs text-[#9ba3af]">
+                                        Si los barberos ya registraron cobros hoy,
+                                        se integrarán automáticamente al abrir.
+                                    </p>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => setShowOpenCashModal(true)}
+                                    className="inline-flex shrink-0 items-center gap-2 rounded-[2px] bg-[#f59e0b] px-5 py-3 text-xs font-bold text-[#0e1013] hover:bg-[#d97706]"
+                                >
+                                    <Unlock className="h-4 w-4" />
+                                    Abrir caja
+                                </button>
+                            </div>
+                        )}
+
                         {hasPendingOnboarding && (
                             <div className="rounded-[4px] border border-[#f59e0b]/40 bg-[#14171d] p-5">
                                 <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -190,59 +275,180 @@ export default function AdminDashboard({ onboarding, stats }: Props) {
                             <div className="rounded-[4px] border border-[#262a34] bg-[#14171d] p-4">
                                 <div className="flex items-center justify-between text-[#9ba3af]">
                                     <span className="text-xs">
-                                        Servicios activos
+                                        Servicios hoy
                                     </span>
                                     <Scissors className="h-4 w-4 text-[#f59e0b]" />
                                 </div>
-                                <p className="mt-2 font-mono text-2xl font-bold text-[#f9fafb]">
-                                    {stats.servicesCount}
-                                </p>
-                            </div>
-
-                            <div className="rounded-[4px] border border-[#262a34] bg-[#14171d] p-4">
-                                <div className="flex items-center justify-between text-[#9ba3af]">
-                                    <span className="text-xs">Barberos</span>
-                                    <Users className="h-4 w-4 text-[#f59e0b]" />
-                                </div>
-                                <p className="mt-2 font-mono text-2xl font-bold text-[#f9fafb]">
-                                    {stats.barbersCount}
+                                <p className="mt-2 font-mono text-2xl font-bold text-[#f9fafb] tabular-nums">
+                                    {stats.todayServicesTotal}
                                 </p>
                             </div>
 
                             <div className="rounded-[4px] border border-[#262a34] bg-[#14171d] p-4">
                                 <div className="flex items-center justify-between text-[#9ba3af]">
                                     <span className="text-xs">
-                                        Productos / Insumos
+                                        Ingresos caja
                                     </span>
-                                    <Package className="h-4 w-4 text-[#f59e0b]" />
+                                    <CreditCard className="h-4 w-4 text-[#f59e0b]" />
                                 </div>
-                                <p className="mt-2 font-mono text-2xl font-bold text-[#f9fafb]">
-                                    {stats.productsCount}
+                                <p className="mt-2 font-mono text-2xl font-bold text-emerald-400 tabular-nums">
+                                    ${todayCashSummary.gross_sales.toFixed(2)}
+                                </p>
+                            </div>
+
+                            <div className="rounded-[4px] border border-[#262a34] bg-[#14171d] p-4">
+                                <div className="flex items-center justify-between text-[#9ba3af]">
+                                    <span className="text-xs">
+                                        Ingreso neto hoy
+                                    </span>
+                                    <Activity className="h-4 w-4 text-[#f59e0b]" />
+                                </div>
+                                <p className="mt-2 font-mono text-2xl font-bold text-[#f59e0b] tabular-nums">
+                                    ${todayCashSummary.net_income.toFixed(2)}
                                 </p>
                             </div>
 
                             <div className="col-span-2 rounded-[4px] border border-[#262a34] bg-[#14171d] p-4 lg:col-span-1">
                                 <div className="flex items-center justify-between text-[#9ba3af]">
-                                    <span className="text-xs">Clientes</span>
+                                    <span className="text-xs">
+                                        Gastos / Propinas
+                                    </span>
                                     <CheckCircle2 className="h-4 w-4 text-[#f59e0b]" />
                                 </div>
-                                <p className="mt-2 font-mono text-2xl font-bold text-[#f9fafb]">
-                                    {stats.clientsCount}
+                                <p className="mt-2 font-mono text-sm font-bold text-[#f9fafb] tabular-nums">
+                                    -${todayCashSummary.expenses_total.toFixed(2)}{' '}
+                                    / +${todayCashSummary.tips_total.toFixed(2)}
                                 </p>
                             </div>
                         </div>
 
+                        {/* Today Appointments Breakdown by Status */}
+                        {stats.todayStatusCounts && (
+                            <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+                                {[
+                                    {
+                                        label: 'Pendientes',
+                                        val: stats.todayStatusCounts.pending,
+                                    },
+                                    {
+                                        label: 'Confirmadas',
+                                        val: stats.todayStatusCounts.confirmed,
+                                    },
+                                    {
+                                        label: 'En curso',
+                                        val: stats.todayStatusCounts
+                                            .in_progress,
+                                    },
+                                    {
+                                        label: 'Completadas',
+                                        val: stats.todayStatusCounts.completed,
+                                    },
+                                    {
+                                        label: 'Canceladas',
+                                        val: stats.todayStatusCounts.cancelled,
+                                    },
+                                    {
+                                        label: 'No asistió',
+                                        val: stats.todayStatusCounts.no_show,
+                                    },
+                                ].map((st) => (
+                                    <div
+                                        key={st.label}
+                                        className="rounded-[2px] border border-[#262a34] bg-[#14171d] px-3 py-2 text-center"
+                                    >
+                                        <p className="text-[10px] text-[#9ba3af]">
+                                            {st.label}
+                                        </p>
+                                        <p className="font-mono text-base font-bold text-[#f9fafb] tabular-nums">
+                                            {st.val}
+                                        </p>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+
                         <div className="grid gap-6 lg:grid-cols-2">
-                            {/* Alerts: Pending Absences & Mail Failures */}
-                            {((stats.pendingAbsences &&
-                                stats.pendingAbsences.length > 0) ||
-                                (stats.mailFailureAlerts &&
-                                    stats.mailFailureAlerts.length > 0)) && (
+                            {/* Alerts Panel */}
+                            {hasAnyAlert && (
                                 <div className="space-y-3 rounded-[4px] border border-amber-500/40 bg-amber-500/10 p-4 lg:col-span-2">
                                     <p className="flex items-center gap-2 font-mono text-xs font-bold tracking-wider text-amber-300 uppercase">
                                         <AlertTriangle className="h-4 w-4" />
                                         Alertas operativas
                                     </p>
+
+                                    {(stats.pendingDiscountsCount ?? 0) > 0 && (
+                                        <div className="flex items-center justify-between rounded-[2px] border border-[#262a34] bg-[#14171d] px-3.5 py-2.5 text-xs">
+                                            <span className="flex items-center gap-2">
+                                                <Percent className="h-4 w-4 text-[#f59e0b]" />
+                                                <strong>
+                                                    {
+                                                        stats.pendingDiscountsCount
+                                                    }
+                                                </strong>{' '}
+                                                descuento(s) sobre tope
+                                                pendientes de autorización
+                                            </span>
+                                            <Link
+                                                href="/admin/ventas?tab=pendientes"
+                                                className="rounded-[2px] bg-[#f59e0b] px-3 py-1 font-bold text-[#0e1013]"
+                                            >
+                                                Revisar
+                                            </Link>
+                                        </div>
+                                    )}
+
+                                    {(stats.pendingPaymentsCount ?? 0) > 0 && (
+                                        <div className="flex items-center justify-between rounded-[2px] border border-[#262a34] bg-[#14171d] px-3.5 py-2.5 text-xs">
+                                            <span className="flex items-center gap-2">
+                                                <CreditCard className="h-4 w-4 text-[#f59e0b]" />
+                                                <strong>
+                                                    {stats.pendingPaymentsCount}
+                                                </strong>{' '}
+                                                cobro(s) pendientes de liquidar
+                                            </span>
+                                            <Link
+                                                href="/admin/ventas?tab=pendientes"
+                                                className="rounded-[2px] border border-[#3d4452] bg-[#1a1e26] px-3 py-1 font-semibold text-[#f9fafb]"
+                                            >
+                                                Cobrar
+                                            </Link>
+                                        </div>
+                                    )}
+
+                                    {stats.discountThresholdAlerts?.map(
+                                        (alert) => (
+                                            <div
+                                                key={alert.id}
+                                                className="flex items-center justify-between rounded-[2px] border border-[#262a34] bg-[#14171d] px-3.5 py-2.5 text-xs"
+                                            >
+                                                <span>{alert.message}</span>
+                                                <Link
+                                                    href={alert.action_url}
+                                                    className="font-semibold text-[#f59e0b] hover:underline"
+                                                >
+                                                    Ver descuentos
+                                                </Link>
+                                            </div>
+                                        ),
+                                    )}
+
+                                    {stats.lowStockProducts &&
+                                        stats.lowStockProducts.length > 0 && (
+                                            <div className="flex flex-col gap-1 rounded-[2px] border border-[#262a34] bg-[#14171d] px-3.5 py-2.5 text-xs">
+                                                <span className="flex items-center gap-2 font-semibold text-[#f9fafb]">
+                                                    <Package className="h-4 w-4 text-[#f59e0b]" />
+                                                    Stock bajo en inventario:
+                                                </span>
+                                                <p className="text-[#9ba3af]">
+                                                    {stats.lowStockProducts
+                                                        .map(
+                                                            (p) =>
+                                                                `${p.name} (${p.stock}/${p.min_stock} ${p.unit})`,
+                                                        )
+                                                        .join(' · ')}
+                                                </p>
+                                            </div>
+                                        )}
 
                                     {stats.pendingAbsences?.map((abs) => (
                                         <div
@@ -484,6 +690,62 @@ export default function AdminDashboard({ onboarding, stats }: Props) {
                     </div>
                 )}
             </div>
+
+            {showOpenCashModal && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
+                    <form
+                        onSubmit={handleOpenCash}
+                        className="w-full max-w-sm space-y-4 rounded-[4px] border border-[#3d4452] bg-[#14171d] p-5"
+                    >
+                        <div className="flex items-center justify-between">
+                            <h2 className="font-display text-lg font-bold text-[#f9fafb]">
+                                Abrir caja del día
+                            </h2>
+                            <button
+                                type="button"
+                                onClick={() => setShowOpenCashModal(false)}
+                            >
+                                <X className="h-5 w-5 text-[#9ba3af]" />
+                            </button>
+                        </div>
+                        <div className="space-y-1">
+                            <label className="text-xs text-[#e2e4e9]">
+                                Fondo inicial ($)
+                            </label>
+                            <input
+                                type="number"
+                                min="0"
+                                step="0.01"
+                                required
+                                value={openCashForm.data.opening_balance}
+                                onChange={(e) =>
+                                    openCashForm.setData(
+                                        'opening_balance',
+                                        e.target.value,
+                                    )
+                                }
+                                className="w-full rounded-[2px] border border-[#262a34] bg-[#0e1013] px-3 py-2 font-mono text-sm text-[#f9fafb]"
+                            />
+                        </div>
+                        <input
+                            type="text"
+                            placeholder="Notas de apertura (opcional)"
+                            value={openCashForm.data.notes}
+                            onChange={(e) =>
+                                openCashForm.setData('notes', e.target.value)
+                            }
+                            className="w-full rounded-[2px] border border-[#262a34] bg-[#0e1013] px-3 py-2 text-xs text-[#f9fafb]"
+                        />
+                        <button
+                            type="submit"
+                            disabled={openCashForm.processing}
+                            className="w-full rounded-[2px] bg-[#f59e0b] py-2.5 text-xs font-bold text-[#0e1013]"
+                        >
+                            Confirmar apertura
+                        </button>
+                    </form>
+                </div>
+            )}
         </>
     );
 }

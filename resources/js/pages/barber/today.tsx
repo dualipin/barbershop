@@ -7,7 +7,16 @@ import {
     LogOut,
     Play,
     Scissors,
+    Wallet,
 } from 'lucide-react';
+import { useState } from 'react';
+import QuickChargeCard, {
+    type QuickChargeConfig,
+    type QuickChargeTarget,
+} from '@/components/quick-charge-card';
+import RecentSaleUndoBanner, {
+    type UndoableSaleInfo,
+} from '@/components/recent-sale-undo-banner';
 
 type Props = {
     barber: {
@@ -27,6 +36,7 @@ type Props = {
         id: number;
         attendee_display: string;
         service_name: string;
+        quoted_price: number;
         time_label: string;
         status: string;
         client_notes: string | null;
@@ -37,6 +47,8 @@ type Props = {
         estimated_earnings: number;
         is_walk_in_only: boolean;
     };
+    quickChargeConfig: QuickChargeConfig;
+    recentUndoableSale: UndoableSaleInfo | null;
 };
 
 export default function BarberToday({
@@ -44,12 +56,20 @@ export default function BarberToday({
     attendance,
     nextAppointment,
     todayStats,
+    quickChargeConfig,
+    recentUndoableSale,
 }: Props) {
+    const [chargeTarget, setChargeTarget] = useState<QuickChargeTarget | null>(
+        null,
+    );
+
     return (
         <>
             <Head title="Hoy — Barbero" />
 
             <div className="space-y-4">
+                <RecentSaleUndoBanner sale={recentUndoableSale} />
+
                 {/* Attendance Check-in / Check-out Big Button */}
                 {!attendance.checked_in ? (
                     <button
@@ -99,11 +119,26 @@ export default function BarberToday({
                     </div>
                 )}
 
+                {barber.can_operate_cash_register && (
+                    <Link
+                        href="/barbero/caja"
+                        className="flex items-center justify-between rounded-[4px] border border-[#f59e0b]/40 bg-[#14171d] px-4 py-3 text-xs hover:border-[#f59e0b]"
+                    >
+                        <span className="flex items-center gap-2 font-semibold text-[#f9fafb]">
+                            <Wallet className="h-4 w-4 text-[#f59e0b]" />
+                            Permiso activo: Operar caja del local
+                        </span>
+                        <span className="font-mono text-[11px] font-bold text-[#f59e0b]">
+                            Abrir módulo →
+                        </span>
+                    </Link>
+                )}
+
                 {/* Day Counters */}
                 <div className="grid grid-cols-2 gap-3">
                     <div className="rounded-[4px] border border-[#262a34] bg-[#14171d] p-4">
                         <p className="text-xs text-[#9ba3af]">Servicios hoy</p>
-                        <p className="mt-1 font-mono text-2xl font-bold text-[#f9fafb]">
+                        <p className="mt-1 font-mono text-2xl font-bold text-[#f9fafb] tabular-nums">
                             {todayStats.completed_count}
                         </p>
                     </div>
@@ -111,7 +146,7 @@ export default function BarberToday({
                         <p className="text-xs text-[#9ba3af]">
                             Ganancia estimada
                         </p>
-                        <p className="mt-1 font-mono text-2xl font-bold text-[#f59e0b]">
+                        <p className="mt-1 font-mono text-2xl font-bold text-[#f59e0b] tabular-nums">
                             ${todayStats.estimated_earnings.toFixed(2)}
                         </p>
                     </div>
@@ -138,7 +173,10 @@ export default function BarberToday({
                             </h2>
                             <p className="mt-0.5 flex items-center gap-1.5 text-xs text-[#9ba3af]">
                                 <Scissors className="h-3.5 w-3.5 text-[#f59e0b]" />
-                                {nextAppointment.service_name}
+                                {nextAppointment.service_name} ·{' '}
+                                <span className="font-mono text-[#f9fafb]">
+                                    ${nextAppointment.quoted_price.toFixed(2)}
+                                </span>
                             </p>
                         </div>
 
@@ -164,14 +202,22 @@ export default function BarberToday({
                             <button
                                 type="button"
                                 onClick={() =>
-                                    router.post(
-                                        `/barbero/citas/${nextAppointment.id}/completar`,
-                                    )
+                                    setChargeTarget({
+                                        mode: 'appointment',
+                                        appointment_id: nextAppointment.id,
+                                        service_name:
+                                            nextAppointment.service_name,
+                                        service_price:
+                                            nextAppointment.quoted_price,
+                                        pricing_tier_label: 'Precio con cita',
+                                        client_label:
+                                            nextAppointment.attendee_display,
+                                    })
                                 }
                                 className="inline-flex w-full items-center justify-center gap-2 rounded-[2px] bg-emerald-500 py-3 text-xs font-bold text-[#0e1013] hover:bg-emerald-400"
                             >
                                 <CheckCircle2 className="h-4 w-4" />
-                                Completar servicio
+                                Completar y cobrar
                             </button>
                         ) : (
                             <button
@@ -210,6 +256,19 @@ export default function BarberToday({
                     </div>
                 )}
             </div>
+
+            <QuickChargeCard
+                key={
+                    chargeTarget
+                        ? `appt-${chargeTarget.appointment_id}`
+                        : 'closed'
+                }
+                open={chargeTarget !== null}
+                onClose={() => setChargeTarget(null)}
+                target={chargeTarget}
+                config={quickChargeConfig}
+                submitUrl="/barbero/cobros"
+            />
         </>
     );
 }

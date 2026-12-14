@@ -457,6 +457,7 @@ Registra toda venta cobrada o pendiente de cobro: citas completadas, servicios s
 | `order_id`             | `foreignId`     | NULL, UNIQUE, FK → `orders.id`       | Si corresponde al cobro de un pedido de tienda web                                     |
 | `client_id`            | `foreignId`     | NULL, FK → `clients.id`              | NULL = "Cliente de paso" anónimo                                                       |
 | `barber_id`            | `foreignId`     | NULL, FK → `barbers.id`              | Barbero responsable principal del cobro/servicio                                       |
+| `tip_settlement_id`    | `foreignId`     | NULL, FK → `barber_settlements.id`   | Liquidación donde se pagó la propina de esta venta                                     |
 | `created_by_user_id`   | `foreignId`     | NOT NULL, FK → `users.id`            | Usuario que registró el cobro                                                          |
 | `status`               | `string(25)`    | NOT NULL, INDEX                      | Enum `SaleStatus`: `paid`, `pending_payment`, `pending_discount_approval`, `cancelled` |
 | `subtotal`             | `decimal(10,2)` | NOT NULL                             | Suma de `sale_items` antes de descuentos                                               |
@@ -1248,3 +1249,4 @@ Para evitar errores de llaves foráneas al crear el esquema, las migraciones deb
 | 2026-12-11 | `2026_12_11_000011_create_sales_tables.php`                     | Aplicada | `sales`, `sale_items`, `sale_payments`, `sale_discounts`, `cash_movements` | Tickets unificados, pagos divididos, auditoría de descuentos y libro de caja                |
 | 2026-12-11 | `2026_12_11_000012_create_content_and_system_tables.php`        | Aplicada | `portfolio_photos`, `reviews`, `settings`, `notifications`, `audit_logs`   | Galería, reseñas, configuración, notificaciones nativas y bitácora                          |
 | 2026-12-13 | `2026_12_13_000001_add_otp_login_and_profile_completion.php`    | Aplicada | `login_otps`, `users`                                                      | Códigos OTP por correo sin contraseña, `users.name` nullable y `users.profile_completed_at` |
+| 2026-12-14 | `2026_12_14_000002_add_tip_settlement_id_to_sales_table.php`    | Aplicada | `sales`                                                                    | Agrega `tip_settlement_id` para evitar doble liquidación de propinas                        |

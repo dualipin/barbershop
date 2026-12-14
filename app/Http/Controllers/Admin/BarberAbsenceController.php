@@ -44,6 +44,7 @@ class BarberAbsenceController extends Controller
                 'status_label' => $b->status->label(),
                 'availability_label' => $b->availability_status->label(),
                 'commission_rate' => $b->commission_rate,
+                'can_operate_cash_register' => (bool) $b->can_operate_cash_register,
                 'services' => $b->services->pluck('name')->values()->all(),
             ])
             ->values();
@@ -100,6 +101,30 @@ class BarberAbsenceController extends Controller
         );
 
         return back()->with('success', 'Estado del barbero actualizado.');
+    }
+
+    public function updateCashPermission(Request $request, Barber $barber): RedirectResponse
+    {
+        $validated = $request->validate([
+            'can_operate_cash_register' => ['required', 'boolean'],
+        ]);
+
+        $old = (bool) $barber->can_operate_cash_register;
+        $new = (bool) $validated['can_operate_cash_register'];
+
+        $barber->forceFill(['can_operate_cash_register' => $new])->save();
+
+        $this->auditLog->record(
+            action: 'barber.cash_permission_updated',
+            description: "Permiso 'Puede operar caja' de {$barber->user?->name} "
+                .($new ? 'activado' : 'desactivado').'.',
+            auditable: $barber,
+            oldValues: ['can_operate_cash_register' => $old],
+            newValues: ['can_operate_cash_register' => $new],
+            actor: $request->user(),
+        );
+
+        return back()->with('success', 'Permiso de caja actualizado.');
     }
 
     public function createBlockForBarber(Request $request, Barber $barber): RedirectResponse

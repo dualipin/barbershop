@@ -46,12 +46,12 @@ const ADMIN_NAV_GROUPS: NavGroup[] = [
             { label: 'Agenda', href: '/admin/agenda', icon: Calendar },
             {
                 label: 'Servicio sin cita',
-                href: '/admin/modulo/sin-cita',
+                href: '/admin/sin-cita',
                 icon: Scissors,
             },
             {
                 label: 'Ventas y caja',
-                href: '/admin/modulo/ventas',
+                href: '/admin/ventas',
                 icon: CreditCard,
             },
         ],
@@ -62,12 +62,12 @@ const ADMIN_NAV_GROUPS: NavGroup[] = [
             { label: 'Barberos', href: '/admin/barberos', icon: Users },
             {
                 label: 'Asistencia',
-                href: '/admin/modulo/asistencia',
+                href: '/admin/asistencia',
                 icon: UserCheck,
             },
             {
                 label: 'Liquidación',
-                href: '/admin/modulo/liquidacion',
+                href: '/admin/liquidacion',
                 icon: Wallet,
             },
         ],

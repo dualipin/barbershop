@@ -1,5 +1,13 @@
 import { Head, Link, useForm } from '@inertiajs/react';
-import { KeyRound, Mail, Send, Sparkles, User } from 'lucide-react';
+import {
+    KeyRound,
+    Landmark,
+    Mail,
+    Percent,
+    Send,
+    Sparkles,
+    User,
+} from 'lucide-react';
 import type { FormEvent } from 'react';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
@@ -26,6 +34,13 @@ type Props = {
         phone: string;
         hours_summary: string;
     };
+    discountSettings: {
+        quick_options: Array<{ label: string; type: string; value: number }>;
+        barber_max_percent: number;
+        daily_alert_threshold: number;
+        bank_clabe: string;
+        bank_qr_path: string;
+    };
     onboarding: {
         completed: boolean;
         completedSteps: number[];
@@ -37,6 +52,7 @@ export default function AdminSettings({
     adminProfile,
     mailSettings,
     businessSettings,
+    discountSettings,
     onboarding,
 }: Props) {
     const profileForm = useForm({
@@ -61,6 +77,20 @@ export default function AdminSettings({
         test_email: adminProfile.email || mailSettings.gmail_address || '',
     });
 
+    const discountBankForm = useForm<{
+        barber_max_percent: string;
+        daily_alert_threshold: string;
+        quick_options_json: string;
+        bank_clabe: string;
+        bank_qr: File | null;
+    }>({
+        barber_max_percent: String(discountSettings.barber_max_percent),
+        daily_alert_threshold: String(discountSettings.daily_alert_threshold),
+        quick_options_json: JSON.stringify(discountSettings.quick_options),
+        bank_clabe: discountSettings.bank_clabe,
+        bank_qr: null,
+    });
+
     const handleProfileSubmit = (e: FormEvent) => {
         e.preventDefault();
         profileForm.patch('/admin/configuracion/perfil');
@@ -83,6 +113,13 @@ export default function AdminSettings({
     const handleTestMail = (e: FormEvent) => {
         e.preventDefault();
         testMailForm.post('/admin/asistente/test-mail');
+    };
+
+    const handleDiscountBankSubmit = (e: FormEvent) => {
+        e.preventDefault();
+        discountBankForm.post('/admin/configuracion/descuentos', {
+            forceFormData: true,
+        });
     };
 
     return (
@@ -392,6 +429,124 @@ export default function AdminSettings({
                         </form>
                     </div>
                 </div>
+
+                {/* Discounts & Bank Transfer Settings */}
+                <form
+                    onSubmit={handleDiscountBankSubmit}
+                    className="space-y-4 rounded-[4px] border border-[#262a34] bg-[#14171d] p-5"
+                >
+                    <h2 className="flex items-center gap-2 font-display text-base font-bold text-[#f9fafb]">
+                        <Percent className="h-4 w-4 text-[#f59e0b]" />
+                        Descuentos del barbero y datos de transferencia
+                    </h2>
+
+                    <div className="grid gap-4 sm:grid-cols-2">
+                        <div className="space-y-1.5">
+                            <Label className="text-xs text-[#e2e4e9]">
+                                Tope máximo de descuento sin autorización (%)
+                            </Label>
+                            <Input
+                                type="number"
+                                min="0"
+                                max="100"
+                                step="1"
+                                value={discountBankForm.data.barber_max_percent}
+                                onChange={(e) =>
+                                    discountBankForm.setData(
+                                        'barber_max_percent',
+                                        e.target.value,
+                                    )
+                                }
+                                required
+                                className="rounded-[2px] border-[#262a34] bg-[#0e1013] font-mono text-[#f9fafb]"
+                            />
+                        </div>
+
+                        <div className="space-y-1.5">
+                            <Label className="text-xs text-[#e2e4e9]">
+                                Umbral de alerta de descuentos diarios por barbero
+                            </Label>
+                            <Input
+                                type="number"
+                                min="1"
+                                max="50"
+                                value={
+                                    discountBankForm.data.daily_alert_threshold
+                                }
+                                onChange={(e) =>
+                                    discountBankForm.setData(
+                                        'daily_alert_threshold',
+                                        e.target.value,
+                                    )
+                                }
+                                required
+                                className="rounded-[2px] border-[#262a34] bg-[#0e1013] font-mono text-[#f9fafb]"
+                            />
+                        </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                        <Label className="text-xs text-[#e2e4e9]">
+                            Opciones rápidas de descuento (JSON)
+                        </Label>
+                        <Input
+                            value={discountBankForm.data.quick_options_json}
+                            onChange={(e) =>
+                                discountBankForm.setData(
+                                    'quick_options_json',
+                                    e.target.value,
+                                )
+                            }
+                            className="rounded-[2px] border-[#262a34] bg-[#0e1013] font-mono text-xs text-[#f9fafb]"
+                        />
+                    </div>
+
+                    <div className="grid gap-4 border-t border-[#262a34] pt-4 sm:grid-cols-2">
+                        <div className="space-y-1.5">
+                            <Label className="flex items-center gap-1.5 text-xs text-[#e2e4e9]">
+                                <Landmark className="h-3.5 w-3.5 text-[#f59e0b]" />
+                                CLABE interbancaria para transferencias
+                            </Label>
+                            <Input
+                                value={discountBankForm.data.bank_clabe}
+                                onChange={(e) =>
+                                    discountBankForm.setData(
+                                        'bank_clabe',
+                                        e.target.value,
+                                    )
+                                }
+                                placeholder="012345678901234567"
+                                className="rounded-[2px] border-[#262a34] bg-[#0e1013] font-mono text-[#f9fafb]"
+                            />
+                        </div>
+
+                        <div className="space-y-1.5">
+                            <Label className="text-xs text-[#e2e4e9]">
+                                Imagen QR de transferencia (opcional)
+                            </Label>
+                            <Input
+                                type="file"
+                                accept="image/*"
+                                onChange={(e) =>
+                                    discountBankForm.setData(
+                                        'bank_qr',
+                                        e.target.files?.[0] ?? null,
+                                    )
+                                }
+                                className="rounded-[2px] border-[#262a34] bg-[#0e1013] text-xs text-[#e2e4e9]"
+                            />
+                        </div>
+                    </div>
+
+                    <Button
+                        type="submit"
+                        disabled={discountBankForm.processing}
+                        className="rounded-[2px] bg-[#f59e0b] font-bold text-[#0e1013] hover:bg-[#d97706]"
+                    >
+                        {discountBankForm.processing && <Spinner />}
+                        Guardar reglas y datos bancarios
+                    </Button>
+                </form>
             </div>
         </>
     );

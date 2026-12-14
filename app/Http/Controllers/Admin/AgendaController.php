@@ -16,6 +16,7 @@ use App\Models\Service;
 use App\Services\AppointmentBookingService;
 use App\Services\AuditLogService;
 use App\Services\NoShowPolicyService;
+use App\Services\SaleService;
 use Carbon\CarbonImmutable;
 use DomainException;
 use Illuminate\Http\RedirectResponse;
@@ -30,6 +31,7 @@ class AgendaController extends Controller
         private readonly AppointmentBookingService $bookingService,
         private readonly NoShowPolicyService $noShowPolicy,
         private readonly AuditLogService $auditLog,
+        private readonly SaleService $saleService,
     ) {}
 
     public function index(Request $request): Response
@@ -81,6 +83,7 @@ class AgendaController extends Controller
                 'client:id,name,phone',
                 'barber.user:id,name',
                 'service:id,name,duration_minutes',
+                'sale:id,appointment_id,status',
             ])
             ->orderBy('starts_at')
             ->get()
@@ -100,7 +103,8 @@ class AgendaController extends Controller
                 'time' => $a->starts_at->format('H:i'),
                 'status' => $a->status->value,
                 'status_label' => $a->status->label(),
-                'quoted_price' => $a->quoted_price,
+                'quoted_price' => (float) $a->quoted_price,
+                'has_sale' => $a->sale !== null,
                 'notes' => $a->notes,
                 'no_show_waived' => $a->no_show_waived_at !== null,
                 'reschedule_requested' => $a->reschedule_requested_at !== null,
@@ -157,6 +161,7 @@ class AgendaController extends Controller
                 ->orderBy('name')
                 ->limit(150)
                 ->get(['id', 'name', 'phone']),
+            'quickChargeConfig' => $this->saleService->getQuickChargeConfig(),
         ]);
     }
 

@@ -18,6 +18,7 @@ use Illuminate\Support\Carbon;
  * @property int|null $order_id
  * @property int|null $client_id
  * @property int|null $barber_id
+ * @property int|null $tip_settlement_id
  * @property int $created_by_user_id
  * @property SaleStatus $status
  * @property string $subtotal
@@ -38,6 +39,7 @@ use Illuminate\Support\Carbon;
     'order_id',
     'client_id',
     'barber_id',
+    'tip_settlement_id',
     'created_by_user_id',
     'status',
     'subtotal',
@@ -89,6 +91,14 @@ class Sale extends Model
     public function barber(): BelongsTo
     {
         return $this->belongsTo(Barber::class);
+    }
+
+    /**
+     * @return BelongsTo<BarberSettlement, $this>
+     */
+    public function tipSettlement(): BelongsTo
+    {
+        return $this->belongsTo(BarberSettlement::class, 'tip_settlement_id');
     }
 
     /**
