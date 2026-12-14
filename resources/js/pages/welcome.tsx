@@ -2,7 +2,7 @@ import { Head, Link, usePage } from '@inertiajs/react';
 import { Menu, X } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { toast } from 'sonner';
-import { dashboard, login, register } from '@/routes';
+import { dashboard, login } from '@/routes';
 
 interface NavLinkItem {
     label: string;
@@ -204,10 +204,10 @@ export default function Welcome() {
                                             Acceder
                                         </Link>
                                         <Link
-                                            href={register()}
+                                            href={login()}
                                             className="bg-[#D82E37] px-5 py-2.5 font-bebas text-lg tracking-widest text-white uppercase transition-colors hover:bg-[#b4272e]"
                                         >
-                                            Registrarse
+                                            Iniciar sesión
                                         </Link>
                                     </>
                                 )}
@@ -267,10 +267,10 @@ export default function Welcome() {
                                             Acceder
                                         </Link>
                                         <Link
-                                            href={register()}
+                                            href={login()}
                                             className="block bg-[#D82E37] py-2.5 text-center font-bebas text-lg tracking-widest text-white uppercase transition-colors hover:bg-[#b4272e]"
                                         >
-                                            Registrarse
+                                            Iniciar sesión
                                         </Link>
                                     </>
                                 )}

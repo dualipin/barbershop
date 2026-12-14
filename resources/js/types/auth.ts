@@ -1,13 +1,42 @@
+export type UserRole = 'admin' | 'barber' | 'client';
+
 export type User = {
     id: number;
+    name: string | null;
+    username: string | null;
+    email: string | null;
+    phone: string | null;
+    role: UserRole;
+    avatar_path: string | null;
+    must_change_password: boolean;
+    profile_completed_at: string | null;
+    can_operate_cash_register: boolean;
+    availability_status: string | null;
+};
+
+export type BusinessInfo = {
     name: string;
-    email: string;
-    avatar?: string;
-    email_verified_at: string | null;
-    two_factor_enabled?: boolean;
-    created_at: string;
-    updated_at: string;
-    [key: string]: unknown;
+    phone: string;
+    address: string;
+    hours_summary: string;
+    logo_path: string;
+};
+
+export type FlashMessages = {
+    success?: string | null;
+    error?: string | null;
+    status?: string | null;
+};
+
+export type SharedPageProps = {
+    name: string;
+    auth: {
+        user: User | null;
+    };
+    business: BusinessInfo;
+    flash: FlashMessages;
+    unreadNotificationsCount: number;
+    sidebarOpen: boolean;
 };
 
 export type Auth = {

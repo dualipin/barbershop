@@ -1,8 +1,6 @@
 <?php
 
 use App\Models\User;
-use Illuminate\Support\Facades\RateLimiter;
-use Laravel\Fortify\Features;
 
 test('login screen can be rendered', function () {
     $response = $this->get(route('login'));
@@ -10,43 +8,23 @@ test('login screen can be rendered', function () {
     $response->assertOk();
 });
 
-test('users can authenticate using the login screen', function () {
-    $user = User::factory()->create();
+test('staff users can authenticate using the unified staff login endpoint', function () {
+    $user = User::factory()->barber()->create();
 
-    $response = $this->post(route('login.store'), [
-        'email' => $user->email,
+    $response = $this->post(route('login.staff'), [
+        'identifier' => $user->email,
         'password' => 'password',
     ]);
 
     $this->assertAuthenticated();
-    $response->assertRedirect(route('dashboard', absolute: false));
+    $response->assertRedirect(route('barber.dashboard'));
 });
 
-test('users with two factor enabled are redirected to two factor challenge', function () {
-    $this->skipUnlessFortifyHas(Features::twoFactorAuthentication());
+test('staff users can not authenticate with invalid password', function () {
+    $user = User::factory()->barber()->create();
 
-    Features::twoFactorAuthentication([
-        'confirm' => true,
-        'confirmPassword' => true,
-    ]);
-
-    $user = User::factory()->withTwoFactor()->create();
-
-    $response = $this->post(route('login'), [
-        'email' => $user->email,
-        'password' => 'password',
-    ]);
-
-    $response->assertRedirect(route('two-factor.login'));
-    $response->assertSessionHas('login.id', $user->id);
-    $this->assertGuest();
-});
-
-test('users can not authenticate with invalid password', function () {
-    $user = User::factory()->create();
-
-    $this->post(route('login.store'), [
-        'email' => $user->email,
+    $this->post(route('login.staff'), [
+        'identifier' => $user->email,
         'password' => 'wrong-password',
     ]);
 
@@ -58,18 +36,23 @@ test('users can logout', function () {
 
     $response = $this->actingAs($user)->post(route('logout'));
 
-    $response->assertRedirect(route('home'));
+    $response->assertRedirect(route('login'));
 
     $this->assertGuest();
 });
 
-test('users are rate limited', function () {
-    $user = User::factory()->create();
+test('staff login is rate limited', function () {
+    $user = User::factory()->barber()->create();
 
-    RateLimiter::increment(md5('login'.implode('|', [$user->email, '127.0.0.1'])), amount: 5);
+    for ($i = 0; $i < 5; $i++) {
+        $this->post(route('login.staff'), [
+            'identifier' => $user->email,
+            'password' => 'wrong-password',
+        ]);
+    }
 
-    $response = $this->post(route('login.store'), [
-        'email' => $user->email,
+    $response = $this->post(route('login.staff'), [
+        'identifier' => $user->email,
         'password' => 'wrong-password',
     ]);
 

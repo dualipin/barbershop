@@ -1,5 +1,9 @@
 <?php
 
+use App\Http\Middleware\EnsurePasswordChanged;
+use App\Http\Middleware\EnsureProfileCompleted;
+use App\Http\Middleware\EnsureUserIsActive;
+use App\Http\Middleware\EnsureUserRole;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use Illuminate\Foundation\Application;
@@ -16,6 +20,13 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
+
+        $middleware->alias([
+            'active' => EnsureUserIsActive::class,
+            'password.changed' => EnsurePasswordChanged::class,
+            'profile.completed' => EnsureProfileCompleted::class,
+            'role' => EnsureUserRole::class,
+        ]);
 
         $middleware->web(append: [
             HandleAppearance::class,
