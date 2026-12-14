@@ -8,7 +8,11 @@ type Props = {
     merged?: boolean;
 };
 
-export default function AllSet({ returnTo, returnContext, merged = false }: Props) {
+export default function AllSet({
+    returnTo,
+    returnContext,
+    merged = false,
+}: Props) {
     const buttonLabel =
         returnContext === 'booking'
             ? 'Continuar con mi reserva'
@@ -26,7 +30,7 @@ export default function AllSet({ returnTo, returnContext, merged = false }: Prop
         <>
             <Head title="Todo está listo" />
 
-            <div className="py-4 text-center space-y-5">
+            <div className="space-y-5 py-4 text-center">
                 <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border border-emerald-500/40 bg-emerald-500/10 text-emerald-400">
                     <CheckCircle2 className="h-8 w-8" />
                 </div>
@@ -36,11 +40,13 @@ export default function AllSet({ returnTo, returnContext, merged = false }: Prop
                         Todo está listo
                     </h2>
                     <p className="text-sm text-[#9ba3af]">
-                        Tu cuenta quedó configurada y tu sesión permanecerá abierta en este dispositivo.
+                        Tu cuenta quedó configurada y tu sesión permanecerá
+                        abierta en este dispositivo.
                     </p>
                     {merged && (
                         <p className="rounded-[2px] border border-[#f59e0b]/30 bg-[#f59e0b]/10 px-3 py-2 text-xs text-[#f59e0b]">
-                            Vinculamos automáticamente tu historial previo registrado con este teléfono.
+                            Vinculamos automáticamente tu historial previo
+                            registrado con este teléfono.
                         </p>
                     )}
                 </div>

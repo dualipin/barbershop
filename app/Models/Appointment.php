@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\AppointmentStatus;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -19,6 +20,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon $starts_at
  * @property Carbon $ends_at
  * @property AppointmentStatus $status
+ * @property string|null $active_slot_key
  * @property string $quoted_price
  * @property string|null $notes
  * @property Carbon|null $started_at
@@ -31,6 +33,8 @@ use Illuminate\Support\Carbon;
  * @property int|null $no_show_waived_by
  * @property string|null $no_show_waived_reason
  * @property Carbon|null $reminder_sent_at
+ * @property Carbon|null $reschedule_requested_at
+ * @property string|null $reschedule_request_reason
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -43,6 +47,7 @@ use Illuminate\Support\Carbon;
     'starts_at',
     'ends_at',
     'status',
+    'active_slot_key',
     'quoted_price',
     'notes',
     'started_at',
@@ -55,9 +60,52 @@ use Illuminate\Support\Carbon;
     'no_show_waived_by',
     'no_show_waived_reason',
     'reminder_sent_at',
+    'reschedule_requested_at',
+    'reschedule_request_reason',
 ])]
 class Appointment extends Model
 {
+    /**
+     * @var array<int, AppointmentStatus>
+     */
+    public const ACTIVE_STATUSES = [
+        AppointmentStatus::Pending,
+        AppointmentStatus::Confirmed,
+        AppointmentStatus::InProgress,
+    ];
+
+    /**
+     * @return array<int, string>
+     */
+    public static function activeStatusValues(): array
+    {
+        return array_map(
+            static fn (AppointmentStatus $status): string => $status->value,
+            self::ACTIVE_STATUSES,
+        );
+    }
+
+    public static function buildActiveSlotKey(int $barberId, CarbonInterface $startsAt): string
+    {
+        return "{$barberId}:{$startsAt->format('YmdHis')}";
+    }
+
+    public function isActive(): bool
+    {
+        return in_array($this->status, self::ACTIVE_STATUSES, true);
+    }
+
+    public function attendeeDisplayForBarber(): string
+    {
+        $clientName = $this->client->name ?? 'Cliente';
+
+        if (filled($this->guest_name)) {
+            return "{$this->guest_name} (reservó {$clientName})";
+        }
+
+        return $clientName;
+    }
+
     /**
      * @return BelongsTo<Client, $this>
      */
@@ -130,6 +178,7 @@ class Appointment extends Model
             'no_show_marked_at' => 'datetime',
             'no_show_waived_at' => 'datetime',
             'reminder_sent_at' => 'datetime',
+            'reschedule_requested_at' => 'datetime',
         ];
     }
 }

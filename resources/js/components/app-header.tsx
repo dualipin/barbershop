@@ -218,7 +218,10 @@ export function AppHeader({ breadcrumbs = [] }: Props) {
                                 >
                                     <Avatar className="size-8 overflow-hidden rounded-full">
                                         <AvatarImage
-                                            src={auth.user?.avatar_path ?? undefined}
+                                            src={
+                                                auth.user?.avatar_path ??
+                                                undefined
+                                            }
                                             alt={auth.user?.name ?? ''}
                                         />
                                         <AvatarFallback className="rounded-lg bg-neutral-200 text-black dark:bg-neutral-700 dark:text-white">

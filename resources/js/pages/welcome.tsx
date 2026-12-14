@@ -1,704 +1,474 @@
 import { Head, Link, usePage } from '@inertiajs/react';
-import { Menu, X } from 'lucide-react';
-import { type FormEvent, useState } from 'react';
-import { toast } from 'sonner';
+import {
+    Calendar,
+    Clock,
+    MapPin,
+    Menu,
+    MessageCircle,
+    Phone,
+    Scissors,
+    User,
+    X,
+} from 'lucide-react';
+import { useState } from 'react';
 import { dashboard, login } from '@/routes';
+import type { SharedPageProps } from '@/types/auth';
 
-interface NavLinkItem {
-    label: string;
-    href: string;
-}
-
-interface ServiceItem {
-    id: string;
+type PublicService = {
+    id: number;
     name: string;
-    price: string;
-}
-
-interface BarberItem {
-    id: string;
-    name: string;
-    specialty: string;
-    description: string;
-    image: string;
-    alt: string;
-}
-
-interface ContactInfoItem {
-    label: string;
-    value: string;
-}
-
-interface BookingFormState {
-    nom: string;
-    ap: string;
-    am: string;
-    fn: string;
-    tel: string;
-    email: string;
-    dir: string;
-    corte: string;
-    bar: string;
-    fecha: string;
-    hr: string;
-}
-
-const NAV_LINKS: NavLinkItem[] = [
-    { label: 'Inicio', href: '#welcome' },
-    { label: 'Servicio', href: '#servicios' },
-    { label: 'Precios', href: '#precios' },
-    { label: 'Agendar Cita', href: '#cita' },
-];
-
-const SERVICES: ServiceItem[] = [
-    { id: 'corte', name: 'Corte', price: '$120' },
-    { id: 'tinder', name: 'Tinder', price: '$550' },
-    { id: 'domicilio', name: 'A domicilio', price: '$1200' },
-];
-
-const BARBERS: BarberItem[] = [
-    {
-        id: 'barbero1',
-        name: 'Barbero 1',
-        specialty: 'Especialidad',
-        description: '"Descripción del barbero."',
-        image: '/images/jadhi/b1.jpg',
-        alt: 'Imagen del barbero 1',
-    },
-    {
-        id: 'barbero2',
-        name: 'Barbero 2',
-        specialty: 'Especialidad',
-        description: '"Descripción del barbero."',
-        image: '/images/jadhi/b2.jpg',
-        alt: 'Imagen del barbero 2',
-    },
-    {
-        id: 'barbero3',
-        name: 'Barbero 3',
-        specialty: 'Especialidad',
-        description: '"Descripción del barbero."',
-        image: '/images/jadhi/b3.jpg',
-        alt: 'Imagen del barbero 3',
-    },
-];
-
-const CONTACT_INFO: ContactInfoItem[] = [
-    { label: 'Direccion', value: 'CD.PEMEX, CALLE DEL CENDI' },
-    { label: 'Telefono', value: '9361033091' },
-    { label: 'Horario', value: '9 a.m. A 6 p.m.' },
-];
-
-const INITIAL_FORM_STATE: BookingFormState = {
-    nom: '',
-    ap: '',
-    am: '',
-    fn: '',
-    tel: '',
-    email: '',
-    dir: '',
-    corte: '',
-    bar: '',
-    fecha: '',
-    hr: '',
+    description: string | null;
+    category: string | null;
+    photo_path: string | null;
+    duration_minutes: number;
+    appointment_price: string;
+    walk_in_price: string;
+    is_package: boolean;
 };
 
-const INPUT_CLASS =
-    'w-full border border-[#cf2d3a] bg-[#0e0e0e] px-4 py-3.5 text-sm text-white placeholder:text-[#8c8c8c] focus:ring-2 focus:ring-[#cf2d3a] focus:outline-none';
+type PublicBarber = {
+    id: number;
+    name: string;
+    avatar_path: string | null;
+    specialty: string | null;
+    bio: string | null;
+    status: string;
+    services: Array<{ id: number; name: string }>;
+    absence_info: {
+        is_absent: boolean;
+        message: string;
+        returns_at: string | null;
+        suggested_barbers: Array<{ id: number; name: string }>;
+    } | null;
+};
 
-export default function Welcome() {
-    const { auth } = usePage().props;
+type Props = {
+    business: {
+        name: string;
+        slogan: string;
+        welcome_text: string;
+        address: string;
+        phone: string;
+        hours_summary: string;
+        logo_path: string;
+    };
+    services: PublicService[];
+    barbers: PublicBarber[];
+};
+
+export default function Welcome({
+    business,
+    services = [],
+    barbers = [],
+}: Props) {
+    const { auth } = usePage<SharedPageProps>().props;
     const isAuthenticated = Boolean(auth?.user);
-
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-    const [formData, setFormData] =
-        useState<BookingFormState>(INITIAL_FORM_STATE);
 
-    const handleFieldChange = (
-        field: keyof BookingFormState,
-        value: string,
-    ) => {
-        setFormData((prev) => ({ ...prev, [field]: value }));
-    };
+    const phoneDigits = (business.phone || '9361033091').replace(/\D+/g, '');
+    const whatsappUrl = `https://wa.me/52${phoneDigits}`;
 
-    const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
-        event.preventDefault();
-
-        if (!formData.corte) {
-            toast.error('Por favor seleccione un servicio.');
-            return;
-        }
-
-        if (!formData.bar) {
-            toast.error('Por favor seleccione un barbero.');
-            return;
-        }
-
-        const selectedService = SERVICES.find(
-            (service) => service.id === formData.corte,
-        );
-        const selectedBarber = BARBERS.find(
-            (barber) => barber.id === formData.bar,
-        );
-
-        toast.success(
-            `Cita agendada para ${formData.nom} ${formData.ap} (${selectedService?.name ?? formData.corte} con ${selectedBarber?.name ?? formData.bar}) el ${formData.fecha} a las ${formData.hr}.`,
-        );
-
-        setFormData(INITIAL_FORM_STATE);
-    };
+    const navLinks = [
+        { label: 'Inicio', href: '#inicio' },
+        ...(services.length > 0
+            ? [{ label: 'Servicios', href: '#servicios' }]
+            : []),
+        ...(barbers.length > 0
+            ? [{ label: 'Barberos', href: '#barberos' }]
+            : []),
+        { label: 'Ubicación', href: '#ubicacion' },
+    ];
 
     return (
-        <div className="min-h-screen scroll-smooth bg-[#1f1f1f] font-poppins text-[#afafaf] antialiased">
-            <Head title="Barberia Jadhi" />
+        <div className="min-h-screen bg-[#0e1013] text-[#e2e4e9] antialiased">
+            <Head title={business.name || 'Barbería Jadhi'} />
 
-            {/* Header & Hero */}
-            <header className="relative flex min-h-screen flex-col justify-between overflow-hidden">
-                <img
-                    src="/images/jadhi/bg.jpg"
-                    alt=""
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 h-full w-full object-cover object-top"
-                />
-                <div className="pointer-events-none absolute inset-0 bg-black/45" />
-
-                {/* Top Navigation */}
-                <div className="relative z-20 mx-auto w-full max-w-[1200px] px-6 py-4">
-                    <div className="flex items-center justify-between">
-                        <a
-                            href="#"
-                            className="text-2xl font-extrabold text-[#cf2d3a] uppercase"
-                        >
-                            Jadhi
-                        </a>
-
-                        {/* Desktop Nav */}
-                        <nav className="hidden items-center gap-6 md:flex">
-                            <ul className="flex items-center gap-2">
-                                {NAV_LINKS.map((item) => (
-                                    <li key={item.href}>
-                                        <a
-                                            href={item.href}
-                                            className="block px-4 py-3 text-lg text-white transition-colors hover:text-[#cf2d3a]"
-                                        >
-                                            {item.label}
-                                        </a>
-                                    </li>
-                                ))}
-                            </ul>
-
-                            <div className="flex items-center gap-3">
-                                {isAuthenticated ? (
-                                    <Link
-                                        href={dashboard()}
-                                        className="bg-[#D82E37] px-5 py-2.5 font-bebas text-lg tracking-widest text-white uppercase transition-colors hover:bg-[#b4272e]"
-                                    >
-                                        Panel
-                                    </Link>
-                                ) : (
-                                    <>
-                                        <Link
-                                            href={login()}
-                                            className="px-4 py-2 text-base text-white transition-colors hover:text-[#cf2d3a]"
-                                        >
-                                            Acceder
-                                        </Link>
-                                        <Link
-                                            href={login()}
-                                            className="bg-[#D82E37] px-5 py-2.5 font-bebas text-lg tracking-widest text-white uppercase transition-colors hover:bg-[#b4272e]"
-                                        >
-                                            Iniciar sesión
-                                        </Link>
-                                    </>
-                                )}
+            {/* Header */}
+            <header
+                id="inicio"
+                className="relative border-b border-[#262a34] bg-[#14171d]"
+            >
+                <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
+                    <Link
+                        href="/"
+                        className="flex min-w-0 items-center gap-2.5"
+                    >
+                        {business.logo_path ? (
+                            <img
+                                src={business.logo_path}
+                                alt={business.name}
+                                className="h-9 w-9 rounded-[2px] border border-[#3d4452] object-cover"
+                            />
+                        ) : (
+                            <div className="flex h-9 w-9 items-center justify-center rounded-[2px] bg-[#f59e0b] text-[#0e1013]">
+                                <Scissors className="h-5 w-5" />
                             </div>
-                        </nav>
+                        )}
+                        <span className="truncate font-display text-lg font-bold tracking-tight text-[#f9fafb]">
+                            {business.name}
+                        </span>
+                    </Link>
 
-                        {/* Mobile Menu Button */}
-                        <button
-                            type="button"
-                            onClick={() => setMobileMenuOpen((prev) => !prev)}
-                            className="flex h-10 w-10 items-center justify-center rounded border border-white/20 bg-black/50 text-white transition-colors hover:border-[#cf2d3a] hover:text-[#cf2d3a] md:hidden"
-                            aria-label={
-                                mobileMenuOpen ? 'Cerrar menú' : 'Abrir menú'
-                            }
-                        >
-                            {mobileMenuOpen ? (
-                                <X className="h-5 w-5" />
+                    <nav className="hidden items-center gap-6 md:flex">
+                        <ul className="flex items-center gap-5 text-sm text-[#9ba3af]">
+                            {navLinks.map((item) => (
+                                <li key={item.href}>
+                                    <a
+                                        href={item.href}
+                                        className="transition-colors hover:text-[#f9fafb]"
+                                    >
+                                        {item.label}
+                                    </a>
+                                </li>
+                            ))}
+                        </ul>
+
+                        <div className="flex items-center gap-2.5">
+                            <Link
+                                href="/reservar"
+                                className="inline-flex items-center gap-2 rounded-[2px] bg-[#f59e0b] px-4 py-2 text-xs font-bold tracking-wider text-[#0e1013] uppercase transition-colors hover:bg-[#d97706]"
+                            >
+                                <Calendar className="h-3.5 w-3.5" />
+                                Reservar
+                            </Link>
+
+                            {isAuthenticated ? (
+                                <Link
+                                    href={dashboard()}
+                                    className="rounded-[2px] border border-[#3d4452] bg-[#1a1e26] px-4 py-2 text-xs font-semibold text-[#f9fafb] hover:border-[#f59e0b]"
+                                >
+                                    Mi panel
+                                </Link>
                             ) : (
-                                <Menu className="h-5 w-5" />
+                                <Link
+                                    href={login()}
+                                    className="rounded-[2px] border border-[#3d4452] bg-[#1a1e26] px-4 py-2 text-xs font-semibold text-[#f9fafb] hover:border-[#f59e0b]"
+                                >
+                                    Iniciar sesión
+                                </Link>
                             )}
-                        </button>
+                        </div>
+                    </nav>
+
+                    <button
+                        type="button"
+                        onClick={() => setMobileMenuOpen((prev) => !prev)}
+                        className="rounded-[2px] border border-[#262a34] bg-[#1a1e26] p-2 text-[#e2e4e9] md:hidden"
+                        aria-label={
+                            mobileMenuOpen ? 'Cerrar menú' : 'Abrir menú'
+                        }
+                    >
+                        {mobileMenuOpen ? (
+                            <X className="h-5 w-5" />
+                        ) : (
+                            <Menu className="h-5 w-5" />
+                        )}
+                    </button>
+                </div>
+
+                {mobileMenuOpen && (
+                    <div className="space-y-3 border-t border-[#262a34] bg-[#14171d] px-4 py-4 md:hidden">
+                        <ul className="space-y-2 text-sm">
+                            {navLinks.map((item) => (
+                                <li key={item.href}>
+                                    <a
+                                        href={item.href}
+                                        onClick={() => setMobileMenuOpen(false)}
+                                        className="block py-1.5 text-[#e2e4e9]"
+                                    >
+                                        {item.label}
+                                    </a>
+                                </li>
+                            ))}
+                        </ul>
+                        <div className="grid grid-cols-2 gap-2 border-t border-[#262a34] pt-2">
+                            <Link
+                                href="/reservar"
+                                className="rounded-[2px] bg-[#f59e0b] py-2.5 text-center text-xs font-bold text-[#0e1013] uppercase"
+                            >
+                                Reservar
+                            </Link>
+                            <Link
+                                href={isAuthenticated ? dashboard() : login()}
+                                className="rounded-[2px] border border-[#3d4452] bg-[#1a1e26] py-2.5 text-center text-xs font-semibold text-[#f9fafb]"
+                            >
+                                {isAuthenticated
+                                    ? 'Mi panel'
+                                    : 'Iniciar sesión'}
+                            </Link>
+                        </div>
+                    </div>
+                )}
+            </header>
+
+            {/* Hero */}
+            <section className="relative overflow-hidden border-b border-[#262a34] bg-[#0e1013]">
+                <div className="mx-auto grid max-w-6xl gap-10 px-4 py-16 sm:px-6 sm:py-24 lg:grid-cols-12 lg:items-center">
+                    <div className="space-y-5 lg:col-span-7">
+                        <h1 className="font-display text-4xl font-bold tracking-tight text-[#f9fafb] sm:text-5xl lg:text-6xl">
+                            {business.name}
+                        </h1>
+                        <p className="text-lg font-medium text-[#f59e0b]">
+                            {business.slogan}
+                        </p>
+                        <p className="max-w-xl text-sm leading-relaxed text-[#9ba3af] sm:text-base">
+                            {business.welcome_text}
+                        </p>
+
+                        <div className="flex flex-wrap items-center gap-3 pt-2">
+                            <Link
+                                href="/reservar"
+                                className="inline-flex items-center gap-2 rounded-[2px] bg-[#f59e0b] px-6 py-3 text-sm font-bold text-[#0e1013] transition-colors hover:bg-[#d97706]"
+                            >
+                                <Calendar className="h-4 w-4" />
+                                Reservar cita
+                            </Link>
+                            <a
+                                href={whatsappUrl}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex items-center gap-2 rounded-[2px] border border-[#3d4452] bg-[#14171d] px-5 py-3 text-sm font-semibold text-[#e2e4e9] hover:border-[#f59e0b]"
+                            >
+                                <MessageCircle className="h-4 w-4 text-emerald-400" />
+                                WhatsApp
+                            </a>
+                        </div>
                     </div>
 
-                    {/* Mobile Dropdown Menu */}
-                    {mobileMenuOpen && (
-                        <div className="mt-3 rounded border border-white/10 bg-[#141414]/95 p-5 backdrop-blur-sm md:hidden">
-                            <ul className="flex flex-col gap-2">
-                                {NAV_LINKS.map((item) => (
-                                    <li key={item.href}>
-                                        <a
-                                            href={item.href}
-                                            onClick={() =>
-                                                setMobileMenuOpen(false)
-                                            }
-                                            className="block py-2 text-base text-white transition-colors hover:text-[#cf2d3a]"
-                                        >
-                                            {item.label}
-                                        </a>
-                                    </li>
-                                ))}
-                            </ul>
-
-                            <div className="mt-4 flex flex-col gap-2 border-t border-white/10 pt-4">
-                                {isAuthenticated ? (
-                                    <Link
-                                        href={dashboard()}
-                                        className="block bg-[#D82E37] py-2.5 text-center font-bebas text-lg tracking-widest text-white uppercase transition-colors hover:bg-[#b4272e]"
-                                    >
-                                        Panel
-                                    </Link>
-                                ) : (
-                                    <>
-                                        <Link
-                                            href={login()}
-                                            className="block border border-white/20 py-2.5 text-center text-sm font-medium text-white transition-colors hover:border-[#cf2d3a] hover:text-[#cf2d3a]"
-                                        >
-                                            Acceder
-                                        </Link>
-                                        <Link
-                                            href={login()}
-                                            className="block bg-[#D82E37] py-2.5 text-center font-bebas text-lg tracking-widest text-white uppercase transition-colors hover:bg-[#b4272e]"
-                                        >
-                                            Iniciar sesión
-                                        </Link>
-                                    </>
-                                )}
+                    <div className="grid gap-3 rounded-[4px] border border-[#262a34] bg-[#14171d] p-5 lg:col-span-5">
+                        <div className="flex items-start gap-3">
+                            <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-[#f59e0b]" />
+                            <div>
+                                <p className="font-mono text-[11px] tracking-wider text-[#717b8f] uppercase">
+                                    Dirección
+                                </p>
+                                <p className="text-sm font-semibold text-[#f9fafb]">
+                                    {business.address}
+                                </p>
                             </div>
                         </div>
-                    )}
-                </div>
-
-                {/* Hero Center Content */}
-                <div className="relative z-10 mx-auto w-full max-w-[1200px] px-6 py-12 text-center">
-                    <h1 className="pt-5 font-bebas text-7xl leading-none tracking-[5px] text-[#cf2d3a] uppercase sm:text-8xl lg:text-[110px]">
-                        Barberia
-                    </h1>
-                    <span className="mt-2 block font-bebas text-4xl tracking-[5px] text-[#cf2d3a] uppercase sm:text-[50px]">
-                        JADHI
-                    </span>
-                    <p className="mx-auto my-6 max-w-2xl text-base text-[#afafaf] sm:text-lg">
-                        Descubre tu Estilo en Barbería Jadhi: Donde la Tradición
-                        se Encuentra con la Modernidad
-                    </p>
-                    <a
-                        href="#welcome"
-                        className="mt-2 inline-block bg-[#D82E37] px-7 py-3 font-bebas text-xl tracking-[2px] text-white uppercase transition-colors hover:bg-[#b4272e]"
-                    >
-                        Informacion
-                    </a>
-                </div>
-
-                {/* Bottom Contact Info Bar */}
-                <div className="relative z-10 mx-auto w-full max-w-[1200px] px-6 pb-10">
-                    <div className="grid grid-cols-1 gap-6 text-center md:grid-cols-3">
-                        {CONTACT_INFO.map((info) => (
-                            <div key={info.label}>
-                                <h3 className="font-bebas text-xl tracking-[3px] text-[#cf2d3a] uppercase">
-                                    {info.label}
-                                </h3>
-                                <p className="mt-1 text-lg text-white uppercase sm:text-xl">
-                                    {info.value}
+                        <div className="flex items-start gap-3 border-t border-[#262a34] pt-3">
+                            <Clock className="mt-0.5 h-5 w-5 shrink-0 text-[#f59e0b]" />
+                            <div>
+                                <p className="font-mono text-[11px] tracking-wider text-[#717b8f] uppercase">
+                                    Horario
                                 </p>
+                                <p className="text-sm font-semibold text-[#f9fafb]">
+                                    {business.hours_summary}
+                                </p>
+                            </div>
+                        </div>
+                        <div className="flex items-start gap-3 border-t border-[#262a34] pt-3">
+                            <Phone className="mt-0.5 h-5 w-5 shrink-0 text-[#f59e0b]" />
+                            <div>
+                                <p className="font-mono text-[11px] tracking-wider text-[#717b8f] uppercase">
+                                    Teléfono
+                                </p>
+                                <p className="font-mono text-sm font-semibold text-[#f9fafb]">
+                                    {business.phone}
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            {/* Services Section (hidden when empty) */}
+            {services.length > 0 && (
+                <section
+                    id="servicios"
+                    className="mx-auto max-w-6xl px-4 py-16 sm:px-6"
+                >
+                    <div className="mb-8 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+                        <div>
+                            <h2 className="font-display text-2xl font-bold text-[#f9fafb] sm:text-3xl">
+                                Cortes y paquetes
+                            </h2>
+                            <p className="mt-1 text-sm text-[#9ba3af]">
+                                El precio con cita se respeta al instante de
+                                confirmar tu lugar.
+                            </p>
+                        </div>
+                        <Link
+                            href="/reservar"
+                            className="text-xs font-semibold text-[#f59e0b] hover:underline"
+                        >
+                            Ir a reservar →
+                        </Link>
+                    </div>
+
+                    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                        {services.map((service) => (
+                            <div
+                                key={service.id}
+                                className="flex flex-col justify-between rounded-[4px] border border-[#262a34] bg-[#14171d] p-5 transition-colors hover:border-[#3d4452]"
+                            >
+                                <div className="space-y-2">
+                                    <div className="flex items-start justify-between gap-2">
+                                        <h3 className="font-display text-lg font-bold text-[#f9fafb]">
+                                            {service.name}
+                                        </h3>
+                                        <span className="shrink-0 font-mono text-xs text-[#9ba3af]">
+                                            {service.duration_minutes} min
+                                        </span>
+                                    </div>
+                                    {service.description && (
+                                        <p className="text-xs leading-relaxed text-[#9ba3af]">
+                                            {service.description}
+                                        </p>
+                                    )}
+                                </div>
+
+                                <div className="mt-5 flex items-end justify-between border-t border-[#262a34] pt-4">
+                                    <div>
+                                        <p className="font-mono text-xl font-bold text-[#f59e0b]">
+                                            $
+                                            {Number(
+                                                service.appointment_price,
+                                            ).toFixed(0)}
+                                        </p>
+                                        <p className="font-mono text-[11px] text-[#717b8f]">
+                                            Sin cita: $
+                                            {Number(
+                                                service.walk_in_price,
+                                            ).toFixed(0)}
+                                        </p>
+                                    </div>
+                                    <Link
+                                        href={`/reservar?servicio=${service.id}`}
+                                        className="rounded-[2px] border border-[#3d4452] bg-[#1a1e26] px-3.5 py-2 text-xs font-semibold text-[#f9fafb] transition-colors hover:border-[#f59e0b] hover:text-[#f59e0b]"
+                                    >
+                                        Reservar
+                                    </Link>
+                                </div>
                             </div>
                         ))}
                     </div>
-                </div>
-            </header>
+                </section>
+            )}
 
-            {/* Welcome Section */}
-            <section
-                id="welcome"
-                className="flex flex-col lg:min-h-screen lg:flex-row"
-            >
-                <div className="relative min-h-[340px] overflow-hidden lg:w-1/2">
-                    <img
-                        src="/images/jadhi/a1.jpg"
-                        alt="Barbería Jadhi"
-                        className="absolute inset-0 h-full w-full object-cover object-center"
-                    />
-                </div>
-                <div className="flex flex-col justify-center bg-[#191919] px-8 py-16 sm:px-16 lg:w-1/2 lg:px-20 xl:px-28">
-                    <h2 className="font-bebas text-5xl leading-[1.05] text-white uppercase sm:text-7xl lg:text-[84px]">
-                        Bienvenidos a la Barberia
-                    </h2>
-                    <p className="mt-6 text-base font-medium text-[#cf2d3a]">
-                        &ldquo;Estilo que habla por sí mismo, solo en nuestra
-                        barbería.&rdquo;
-                    </p>
-                    <p className="mt-4 text-base leading-relaxed text-[#afafaf]">
-                        ¡Bienvenido a nuestro oasis de estilo! Donde cada corte
-                        cuenta una historia. Estilo que habla por sí mismo, solo
-                        en nuestra JADHI.
-                    </p>
-                </div>
-            </section>
-
-            {/* Services Section */}
-            <main
-                id="servicios"
-                className="mx-auto max-w-[1200px] px-6 py-24 text-center"
-            >
-                <div className="flex flex-col items-center">
-                    <h2 className="font-bebas text-5xl leading-none text-white uppercase sm:text-7xl lg:text-[84px]">
-                        Nuestros productos y servicios
-                    </h2>
-                    <hr className="mx-auto my-5 w-20 border-t-2 border-[#cf2d3a]" />
-                    <p className="max-w-2xl text-base leading-relaxed text-[#afafaf]">
-                        Descubre la esencia de un estilo auténtico en JADHI. Más
-                        que cortes de cabello, ofrecemos una experiencia única,
-                        donde cada detalle cuenta.
-                    </p>
-                </div>
-
-                <div className="my-12 grid grid-cols-1 gap-5 md:grid-cols-3">
-                    {SERVICES.map((service) => (
-                        <div
-                            key={service.id}
-                            className="flex items-center justify-center rounded-[15px] border border-transparent bg-[#070707] p-12 transition-colors hover:border-[#cf2d3a]/60"
-                        >
-                            <h3 className="font-bebas text-3xl tracking-[3px] text-white uppercase">
-                                {service.name}
-                            </h3>
-                        </div>
-                    ))}
-                </div>
-
-                <a
-                    href="#cita"
-                    className="inline-block bg-[#D82E37] px-7 py-3 font-bebas text-xl tracking-[2px] text-white uppercase transition-colors hover:bg-[#b4272e]"
+            {/* Barbers Section (hidden when empty) */}
+            {barbers.length > 0 && (
+                <section
+                    id="barberos"
+                    className="border-t border-[#262a34] bg-[#14171d]/50"
                 >
-                    Informacion
-                </a>
-            </main>
-
-            {/* Price List Section */}
-            <section id="precios" className="flex flex-col lg:flex-row">
-                <div className="flex flex-col justify-center bg-[#191919] px-8 py-16 sm:px-16 lg:w-1/2 lg:px-20 xl:px-28">
-                    <h2 className="font-bebas text-5xl leading-[1.05] text-white uppercase sm:text-7xl lg:text-[84px]">
-                        Lista de precios
-                    </h2>
-                    <p className="mt-5 text-base leading-relaxed text-[#afafaf]">
-                        Descubre la calidad y la atención experta que define a
-                        nuestra barbería. Precios que reflejan la excelencia,
-                        porque tu imagen merece lo mejor.
-                    </p>
-
-                    <table className="my-10 w-full max-w-md border-collapse text-left">
-                        <tbody>
-                            {SERVICES.map((service) => (
-                                <tr
-                                    key={service.id}
-                                    className="border-b border-[#afafaf]/60"
-                                >
-                                    <th className="py-4 font-semibold text-white">
-                                        {service.name}
-                                    </th>
-                                    <td className="py-4 text-right font-semibold text-[#cf2d3a]">
-                                        {service.price}
-                                    </td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-
-                    <div>
-                        <a
-                            href="#cita"
-                            className="inline-block bg-[#D82E37] px-7 py-3 font-bebas text-xl tracking-[2px] text-white uppercase transition-colors hover:bg-[#b4272e]"
-                        >
-                            Informacion
-                        </a>
-                    </div>
-                </div>
-                <div className="relative min-h-[340px] overflow-hidden lg:w-1/2">
-                    <img
-                        src="/images/jadhi/a2.jpg"
-                        alt="Lista de precios Barbería Jadhi"
-                        className="absolute inset-0 h-full w-full object-cover object-center"
-                    />
-                </div>
-            </section>
-
-            {/* Barbers Section */}
-            <section
-                id="personal"
-                className="mx-auto max-w-[1200px] px-6 py-24 text-center"
-            >
-                <div className="flex flex-col items-center">
-                    <h2 className="font-bebas text-5xl leading-none text-white uppercase sm:text-7xl lg:text-[84px]">
-                        Nuestros barberos
-                    </h2>
-                    <hr className="mx-auto my-5 w-20 border-t-2 border-[#cf2d3a]" />
-                    <p className="max-w-3xl text-base leading-relaxed text-[#afafaf]">
-                        Confía en manos expertas, confía en nuestros barberos.
-                        Donde la destreza se encuentra con la creatividad, cada
-                        corte es una obra maestra. Descubre el arte de la
-                        barbería con nuestros profesionales apasionados. Estilo,
-                        precisión y atención personalizada, porque tu imagen
-                        merece lo mejor.
-                    </p>
-                </div>
-
-                <div className="mt-12 grid grid-cols-1 gap-8 md:grid-cols-3">
-                    {BARBERS.map((barber) => (
-                        <div key={barber.id} className="text-center">
-                            <img
-                                src={barber.image}
-                                alt={barber.alt}
-                                className="mx-auto mb-6 h-[250px] w-[250px] rounded-[15px] object-cover"
-                            />
-                            <h3 className="font-bebas text-2xl tracking-[2px] text-[#cf2d3a] uppercase">
-                                {barber.name}
-                            </h3>
-                            <h4 className="mt-1 text-lg text-[#afafaf]">
-                                {barber.specialty}
-                            </h4>
-                            <p className="mt-3 px-4 text-sm text-[#afafaf]">
-                                {barber.description}
+                    <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
+                        <div className="mb-8">
+                            <h2 className="font-display text-2xl font-bold text-[#f9fafb] sm:text-3xl">
+                                Nuestro equipo
+                            </h2>
+                            <p className="mt-1 text-sm text-[#9ba3af]">
+                                Elige a tu barbero de confianza o deja que el
+                                sistema encuentre el primer lugar libre.
                             </p>
                         </div>
-                    ))}
-                </div>
-            </section>
 
-            {/* Booking Form Section */}
-            <section
-                id="cita"
-                className="relative overflow-hidden px-6 py-24 text-center"
-            >
-                <img
-                    src="/images/jadhi/bg-2.png"
-                    alt=""
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center"
-                />
-                <div className="pointer-events-none absolute inset-0 bg-black/55" />
-
-                <div className="relative z-10 mx-auto max-w-3xl">
-                    <h2 className="font-bebas text-5xl leading-none text-white uppercase sm:text-7xl lg:text-[84px]">
-                        Reserva una cita
-                    </h2>
-
-                    <form
-                        onSubmit={handleSubmit}
-                        className="mt-10 flex flex-col gap-4"
-                    >
-                        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-                            <input
-                                required
-                                name="nom"
-                                type="text"
-                                placeholder="Nombre"
-                                value={formData.nom}
-                                onChange={(e) =>
-                                    handleFieldChange('nom', e.target.value)
-                                }
-                                className={INPUT_CLASS}
-                            />
-                            <input
-                                required
-                                name="ap"
-                                type="text"
-                                placeholder="Apellido Paterno"
-                                value={formData.ap}
-                                onChange={(e) =>
-                                    handleFieldChange('ap', e.target.value)
-                                }
-                                className={INPUT_CLASS}
-                            />
-                            <input
-                                required
-                                name="am"
-                                type="text"
-                                placeholder="Apellido Materno"
-                                value={formData.am}
-                                onChange={(e) =>
-                                    handleFieldChange('am', e.target.value)
-                                }
-                                className={INPUT_CLASS}
-                            />
-                        </div>
-
-                        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-                            <div className="flex flex-col text-left">
-                                <label
-                                    htmlFor="fn"
-                                    className="mb-1 text-xs font-medium text-[#afafaf]"
+                        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                            {barbers.map((barber) => (
+                                <div
+                                    key={barber.id}
+                                    className="flex flex-col justify-between rounded-[4px] border border-[#262a34] bg-[#14171d] p-5"
                                 >
-                                    Fecha de nacimiento
-                                </label>
-                                <input
-                                    id="fn"
-                                    name="fn"
-                                    type="date"
-                                    value={formData.fn}
-                                    onChange={(e) =>
-                                        handleFieldChange('fn', e.target.value)
-                                    }
-                                    className={INPUT_CLASS}
-                                />
-                            </div>
-                            <div className="flex flex-col justify-end">
-                                <input
-                                    required
-                                    name="tel"
-                                    type="tel"
-                                    placeholder="Telefono"
-                                    value={formData.tel}
-                                    onChange={(e) =>
-                                        handleFieldChange('tel', e.target.value)
-                                    }
-                                    className={INPUT_CLASS}
-                                />
-                            </div>
-                            <div className="flex flex-col justify-end">
-                                <input
-                                    required
-                                    name="email"
-                                    type="email"
-                                    placeholder="Correo"
-                                    value={formData.email}
-                                    onChange={(e) =>
-                                        handleFieldChange(
-                                            'email',
-                                            e.target.value,
-                                        )
-                                    }
-                                    className={INPUT_CLASS}
-                                />
-                            </div>
-                        </div>
+                                    <div className="space-y-3">
+                                        <div className="flex items-center gap-3.5">
+                                            {barber.avatar_path ? (
+                                                <img
+                                                    src={barber.avatar_path}
+                                                    alt={barber.name}
+                                                    className="h-14 w-14 rounded-[4px] border border-[#3d4452] object-cover"
+                                                />
+                                            ) : (
+                                                <div className="flex h-14 w-14 items-center justify-center rounded-[4px] border border-[#3d4452] bg-[#1a1e26] text-[#f59e0b]">
+                                                    <User className="h-6 w-6" />
+                                                </div>
+                                            )}
+                                            <div className="min-w-0">
+                                                <h3 className="truncate font-display text-lg font-bold text-[#f9fafb]">
+                                                    {barber.name}
+                                                </h3>
+                                                <p className="truncate text-xs text-[#f59e0b]">
+                                                    {barber.specialty ||
+                                                        'Barbero profesional'}
+                                                </p>
+                                            </div>
+                                        </div>
 
-                        <div>
-                            <input
-                                required
-                                name="dir"
-                                type="text"
-                                placeholder="Dirección"
-                                value={formData.dir}
-                                onChange={(e) =>
-                                    handleFieldChange('dir', e.target.value)
-                                }
-                                className={INPUT_CLASS}
-                            />
-                        </div>
+                                        {barber.bio && (
+                                            <p className="text-xs leading-relaxed text-[#9ba3af]">
+                                                {barber.bio}
+                                            </p>
+                                        )}
 
-                        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                            <select
-                                name="corte"
-                                value={formData.corte}
-                                onChange={(e) =>
-                                    handleFieldChange('corte', e.target.value)
-                                }
-                                className={INPUT_CLASS}
-                            >
-                                <option value="" disabled>
-                                    Seleccione el servicio
-                                </option>
-                                {SERVICES.map((service) => (
-                                    <option key={service.id} value={service.id}>
-                                        {service.name} - {service.price}
-                                    </option>
-                                ))}
-                            </select>
+                                        {barber.absence_info?.is_absent && (
+                                            <div className="space-y-1 rounded-[2px] border border-[#f59e0b]/40 bg-[#f59e0b]/10 p-3 text-xs text-[#f59e0b]">
+                                                <p className="font-semibold">
+                                                    {
+                                                        barber.absence_info
+                                                            .message
+                                                    }
+                                                </p>
+                                                {barber.absence_info
+                                                    .suggested_barbers.length >
+                                                    0 && (
+                                                    <p className="text-[11px] text-[#e2e4e9]">
+                                                        También te pueden
+                                                        atender:{' '}
+                                                        {barber.absence_info.suggested_barbers
+                                                            .map((s) => s.name)
+                                                            .join(', ')}
+                                                    </p>
+                                                )}
+                                            </div>
+                                        )}
+                                    </div>
 
-                            <select
-                                name="bar"
-                                value={formData.bar}
-                                onChange={(e) =>
-                                    handleFieldChange('bar', e.target.value)
-                                }
-                                className={INPUT_CLASS}
-                            >
-                                <option value="" disabled>
-                                    Seleccione el barbero
-                                </option>
-                                {BARBERS.map((barber) => (
-                                    <option key={barber.id} value={barber.id}>
-                                        {barber.name}
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
-
-                        <div className="mt-4">
-                            <h4 className="mb-3 font-bebas text-2xl tracking-[2px] text-white uppercase">
-                                Datos de la cita
-                            </h4>
-                            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                                <div className="flex flex-col text-left">
-                                    <label
-                                        htmlFor="fecha"
-                                        className="mb-1 text-xs font-medium text-[#afafaf]"
-                                    >
-                                        Fecha
-                                    </label>
-                                    <input
-                                        required
-                                        id="fecha"
-                                        name="fecha"
-                                        type="date"
-                                        value={formData.fecha}
-                                        onChange={(e) =>
-                                            handleFieldChange(
-                                                'fecha',
-                                                e.target.value,
-                                            )
-                                        }
-                                        className={INPUT_CLASS}
-                                    />
+                                    <div className="mt-5 flex items-center gap-2 border-t border-[#262a34] pt-4">
+                                        <Link
+                                            href={`/barberos/${barber.id}`}
+                                            className="flex-1 rounded-[2px] border border-[#3d4452] bg-[#1a1e26] py-2 text-center text-xs font-semibold text-[#e2e4e9] hover:border-[#f59e0b]"
+                                        >
+                                            Ver perfil
+                                        </Link>
+                                        <Link
+                                            href={`/reservar?barbero=${barber.id}`}
+                                            className="flex-1 rounded-[2px] bg-[#f59e0b] py-2 text-center text-xs font-bold text-[#0e1013] hover:bg-[#d97706]"
+                                        >
+                                            Reservar con{' '}
+                                            {barber.name.split(' ')[0]}
+                                        </Link>
+                                    </div>
                                 </div>
-                                <div className="flex flex-col text-left">
-                                    <label
-                                        htmlFor="hr"
-                                        className="mb-1 text-xs font-medium text-[#afafaf]"
-                                    >
-                                        Hora
-                                    </label>
-                                    <input
-                                        required
-                                        id="hr"
-                                        name="hr"
-                                        type="time"
-                                        value={formData.hr}
-                                        onChange={(e) =>
-                                            handleFieldChange(
-                                                'hr',
-                                                e.target.value,
-                                            )
-                                        }
-                                        className={INPUT_CLASS}
-                                    />
-                                </div>
-                            </div>
+                            ))}
                         </div>
-
-                        <div className="mt-4">
-                            <button
-                                type="submit"
-                                className="cursor-pointer bg-[#D82E37] px-8 py-3 font-bebas text-xl tracking-[2px] text-white uppercase transition-colors hover:bg-[#b4272e]"
-                            >
-                                Agendar Cita
-                            </button>
-                        </div>
-                    </form>
-                </div>
-            </section>
+                    </div>
+                </section>
+            )}
 
             {/* Footer */}
-            <footer className="bg-[#070707] py-4 text-center text-sm text-[#afafaf]">
-                <p>Barberia Jadhi</p>
+            <footer
+                id="ubicacion"
+                className="border-t border-[#262a34] bg-[#0e1013] py-10"
+            >
+                <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 text-xs text-[#717b8f] sm:flex-row sm:items-center sm:justify-between sm:px-6">
+                    <div>
+                        <p className="font-display text-sm font-bold text-[#f9fafb]">
+                            {business.name}
+                        </p>
+                        <p>
+                            {business.address} · {business.hours_summary}
+                        </p>
+                    </div>
+                    <a
+                        href={whatsappUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1.5 text-[#e2e4e9] hover:text-[#f59e0b]"
+                    >
+                        <MessageCircle className="h-4 w-4 text-emerald-400" />
+                        WhatsApp: {business.phone}
+                    </a>
+                </div>
             </footer>
         </div>
     );

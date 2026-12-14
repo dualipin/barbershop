@@ -33,7 +33,12 @@ type Props = {
     };
 };
 
-export default function AdminSettings({ adminProfile, mailSettings, businessSettings, onboarding }: Props) {
+export default function AdminSettings({
+    adminProfile,
+    mailSettings,
+    businessSettings,
+    onboarding,
+}: Props) {
     const profileForm = useForm({
         name: adminProfile.name,
         email: adminProfile.email,
@@ -91,7 +96,8 @@ export default function AdminSettings({ adminProfile, mailSettings, businessSett
                             Configuración
                         </h1>
                         <p className="text-sm text-[#9ba3af]">
-                            {businessSettings.name} · {businessSettings.address} · {businessSettings.hours_summary}
+                            {businessSettings.name} · {businessSettings.address}{' '}
+                            · {businessSettings.hours_summary}
                         </p>
                     </div>
 
@@ -100,7 +106,9 @@ export default function AdminSettings({ adminProfile, mailSettings, businessSett
                         className="inline-flex items-center gap-2 rounded-[2px] border border-[#f59e0b]/40 bg-[#f59e0b]/10 px-4 py-2 text-xs font-bold text-[#f59e0b] hover:bg-[#f59e0b]/20"
                     >
                         <Sparkles className="h-4 w-4" />
-                        {onboarding.completed ? 'Abrir asistente de configuración' : 'Continuar asistente inicial'}
+                        {onboarding.completed
+                            ? 'Abrir asistente de configuración'
+                            : 'Continuar asistente inicial'}
                     </Link>
                 </div>
 
@@ -108,18 +116,22 @@ export default function AdminSettings({ adminProfile, mailSettings, businessSett
                     {/* Admin profile */}
                     <form
                         onSubmit={handleProfileSubmit}
-                        className="rounded-[4px] border border-[#262a34] bg-[#14171d] p-5 space-y-4"
+                        className="space-y-4 rounded-[4px] border border-[#262a34] bg-[#14171d] p-5"
                     >
-                        <h2 className="font-display text-base font-bold text-[#f9fafb] flex items-center gap-2">
+                        <h2 className="flex items-center gap-2 font-display text-base font-bold text-[#f9fafb]">
                             <User className="h-4 w-4 text-[#f59e0b]" />
                             Cuenta del administrador ({adminProfile.username})
                         </h2>
 
                         <div className="space-y-1.5">
-                            <Label className="text-xs text-[#e2e4e9]">Nombre</Label>
+                            <Label className="text-xs text-[#e2e4e9]">
+                                Nombre
+                            </Label>
                             <Input
                                 value={profileForm.data.name}
-                                onChange={(e) => profileForm.setData('name', e.target.value)}
+                                onChange={(e) =>
+                                    profileForm.setData('name', e.target.value)
+                                }
                                 required
                                 className="rounded-[2px] border-[#262a34] bg-[#0e1013] text-[#f9fafb]"
                             />
@@ -127,11 +139,15 @@ export default function AdminSettings({ adminProfile, mailSettings, businessSett
                         </div>
 
                         <div className="space-y-1.5">
-                            <Label className="text-xs text-[#e2e4e9]">Correo electrónico (para recuperación)</Label>
+                            <Label className="text-xs text-[#e2e4e9]">
+                                Correo electrónico (para recuperación)
+                            </Label>
                             <Input
                                 type="email"
                                 value={profileForm.data.email}
-                                onChange={(e) => profileForm.setData('email', e.target.value)}
+                                onChange={(e) =>
+                                    profileForm.setData('email', e.target.value)
+                                }
                                 placeholder="admin@barberiajadhi.com"
                                 className="rounded-[2px] border-[#262a34] bg-[#0e1013] text-[#f9fafb]"
                             />
@@ -139,10 +155,14 @@ export default function AdminSettings({ adminProfile, mailSettings, businessSett
                         </div>
 
                         <div className="space-y-1.5">
-                            <Label className="text-xs text-[#e2e4e9]">Teléfono</Label>
+                            <Label className="text-xs text-[#e2e4e9]">
+                                Teléfono
+                            </Label>
                             <Input
                                 value={profileForm.data.phone}
-                                onChange={(e) => profileForm.setData('phone', e.target.value)}
+                                onChange={(e) =>
+                                    profileForm.setData('phone', e.target.value)
+                                }
                                 className="rounded-[2px] border-[#262a34] bg-[#0e1013] text-[#f9fafb]"
                             />
                             <InputError message={profileForm.errors.phone} />
@@ -161,44 +181,73 @@ export default function AdminSettings({ adminProfile, mailSettings, businessSett
                     {/* Password change */}
                     <form
                         onSubmit={handlePasswordSubmit}
-                        className="rounded-[4px] border border-[#262a34] bg-[#14171d] p-5 space-y-4"
+                        className="space-y-4 rounded-[4px] border border-[#262a34] bg-[#14171d] p-5"
                     >
-                        <h2 className="font-display text-base font-bold text-[#f9fafb] flex items-center gap-2">
+                        <h2 className="flex items-center gap-2 font-display text-base font-bold text-[#f9fafb]">
                             <KeyRound className="h-4 w-4 text-[#f59e0b]" />
                             Cambiar contraseña
                         </h2>
 
                         <div className="space-y-1.5">
-                            <Label className="text-xs text-[#e2e4e9]">Contraseña actual</Label>
+                            <Label className="text-xs text-[#e2e4e9]">
+                                Contraseña actual
+                            </Label>
                             <PasswordInput
                                 value={passwordForm.data.current_password}
-                                onChange={(e) => passwordForm.setData('current_password', e.target.value)}
+                                onChange={(e) =>
+                                    passwordForm.setData(
+                                        'current_password',
+                                        e.target.value,
+                                    )
+                                }
                                 required
                                 className="rounded-[2px] border-[#262a34] bg-[#0e1013] text-[#f9fafb]"
                             />
-                            <InputError message={passwordForm.errors.current_password} />
+                            <InputError
+                                message={passwordForm.errors.current_password}
+                            />
                         </div>
 
                         <div className="space-y-1.5">
-                            <Label className="text-xs text-[#e2e4e9]">Nueva contraseña (mínimo 8 caracteres)</Label>
+                            <Label className="text-xs text-[#e2e4e9]">
+                                Nueva contraseña (mínimo 8 caracteres)
+                            </Label>
                             <PasswordInput
                                 value={passwordForm.data.password}
-                                onChange={(e) => passwordForm.setData('password', e.target.value)}
+                                onChange={(e) =>
+                                    passwordForm.setData(
+                                        'password',
+                                        e.target.value,
+                                    )
+                                }
                                 required
                                 className="rounded-[2px] border-[#262a34] bg-[#0e1013] text-[#f9fafb]"
                             />
-                            <InputError message={passwordForm.errors.password} />
+                            <InputError
+                                message={passwordForm.errors.password}
+                            />
                         </div>
 
                         <div className="space-y-1.5">
-                            <Label className="text-xs text-[#e2e4e9]">Confirmar nueva contraseña</Label>
+                            <Label className="text-xs text-[#e2e4e9]">
+                                Confirmar nueva contraseña
+                            </Label>
                             <PasswordInput
                                 value={passwordForm.data.password_confirmation}
-                                onChange={(e) => passwordForm.setData('password_confirmation', e.target.value)}
+                                onChange={(e) =>
+                                    passwordForm.setData(
+                                        'password_confirmation',
+                                        e.target.value,
+                                    )
+                                }
                                 required
                                 className="rounded-[2px] border-[#262a34] bg-[#0e1013] text-[#f9fafb]"
                             />
-                            <InputError message={passwordForm.errors.password_confirmation} />
+                            <InputError
+                                message={
+                                    passwordForm.errors.password_confirmation
+                                }
+                            />
                         </div>
 
                         <Button
@@ -213,8 +262,8 @@ export default function AdminSettings({ adminProfile, mailSettings, businessSett
                 </div>
 
                 {/* Gmail SMTP */}
-                <div className="rounded-[4px] border border-[#262a34] bg-[#14171d] p-5 space-y-5">
-                    <h2 className="font-display text-base font-bold text-[#f9fafb] flex items-center gap-2">
+                <div className="space-y-5 rounded-[4px] border border-[#262a34] bg-[#14171d] p-5">
+                    <h2 className="flex items-center gap-2 font-display text-base font-bold text-[#f9fafb]">
                         <Mail className="h-4 w-4 text-[#f59e0b]" />
                         Correo de notificaciones (Gmail SMTP)
                     </h2>
@@ -222,40 +271,67 @@ export default function AdminSettings({ adminProfile, mailSettings, businessSett
                     <div className="grid gap-6 lg:grid-cols-2">
                         <form onSubmit={handleMailSubmit} className="space-y-4">
                             <div className="space-y-1.5">
-                                <Label className="text-xs text-[#e2e4e9]">Cuenta Gmail</Label>
+                                <Label className="text-xs text-[#e2e4e9]">
+                                    Cuenta Gmail
+                                </Label>
                                 <Input
                                     type="email"
                                     value={mailForm.data.gmail_address}
-                                    onChange={(e) => mailForm.setData('gmail_address', e.target.value)}
+                                    onChange={(e) =>
+                                        mailForm.setData(
+                                            'gmail_address',
+                                            e.target.value,
+                                        )
+                                    }
                                     required
                                     placeholder="barberia@gmail.com"
                                     className="rounded-[2px] border-[#262a34] bg-[#0e1013] text-[#f9fafb]"
                                 />
-                                <InputError message={mailForm.errors.gmail_address} />
+                                <InputError
+                                    message={mailForm.errors.gmail_address}
+                                />
                             </div>
 
                             <div className="space-y-1.5">
                                 <Label className="text-xs text-[#e2e4e9]">
-                                    Contraseña de aplicación Google {mailSettings.has_app_password && '(ya configurada — deja vacío para conservar)'}
+                                    Contraseña de aplicación Google{' '}
+                                    {mailSettings.has_app_password &&
+                                        '(ya configurada — deja vacío para conservar)'}
                                 </Label>
                                 <PasswordInput
                                     value={mailForm.data.gmail_app_password}
-                                    onChange={(e) => mailForm.setData('gmail_app_password', e.target.value)}
+                                    onChange={(e) =>
+                                        mailForm.setData(
+                                            'gmail_app_password',
+                                            e.target.value,
+                                        )
+                                    }
                                     placeholder="xxxx xxxx xxxx xxxx"
                                     className="rounded-[2px] border-[#262a34] bg-[#0e1013] text-[#f9fafb]"
                                 />
-                                <InputError message={mailForm.errors.gmail_app_password} />
+                                <InputError
+                                    message={mailForm.errors.gmail_app_password}
+                                />
                             </div>
 
                             <div className="space-y-1.5">
-                                <Label className="text-xs text-[#e2e4e9]">Nombre del remitente</Label>
+                                <Label className="text-xs text-[#e2e4e9]">
+                                    Nombre del remitente
+                                </Label>
                                 <Input
                                     value={mailForm.data.from_name}
-                                    onChange={(e) => mailForm.setData('from_name', e.target.value)}
+                                    onChange={(e) =>
+                                        mailForm.setData(
+                                            'from_name',
+                                            e.target.value,
+                                        )
+                                    }
                                     required
                                     className="rounded-[2px] border-[#262a34] bg-[#0e1013] text-[#f9fafb]"
                                 />
-                                <InputError message={mailForm.errors.from_name} />
+                                <InputError
+                                    message={mailForm.errors.from_name}
+                                />
                             </div>
 
                             <Button
@@ -268,22 +344,37 @@ export default function AdminSettings({ adminProfile, mailSettings, businessSett
                             </Button>
                         </form>
 
-                        <form onSubmit={handleTestMail} className="space-y-4 rounded-[2px] border border-[#262a34] bg-[#0e1013] p-4">
-                            <h3 className="text-sm font-semibold text-[#f9fafb]">Enviar correo de prueba</h3>
+                        <form
+                            onSubmit={handleTestMail}
+                            className="space-y-4 rounded-[2px] border border-[#262a34] bg-[#0e1013] p-4"
+                        >
+                            <h3 className="text-sm font-semibold text-[#f9fafb]">
+                                Enviar correo de prueba
+                            </h3>
                             <p className="text-xs text-[#9ba3af]">
-                                Verifica que tu cuenta Gmail SMTP pueda entregar códigos OTP y avisos.
+                                Verifica que tu cuenta Gmail SMTP pueda entregar
+                                códigos OTP y avisos.
                             </p>
                             <div className="space-y-1.5">
-                                <Label className="text-xs text-[#e2e4e9]">Correo de destino</Label>
+                                <Label className="text-xs text-[#e2e4e9]">
+                                    Correo de destino
+                                </Label>
                                 <Input
                                     type="email"
                                     value={testMailForm.data.test_email}
-                                    onChange={(e) => testMailForm.setData('test_email', e.target.value)}
+                                    onChange={(e) =>
+                                        testMailForm.setData(
+                                            'test_email',
+                                            e.target.value,
+                                        )
+                                    }
                                     required
                                     placeholder="destino@ejemplo.com"
                                     className="rounded-[2px] border-[#262a34] bg-[#14171d] text-[#f9fafb]"
                                 />
-                                <InputError message={testMailForm.errors.test_email} />
+                                <InputError
+                                    message={testMailForm.errors.test_email}
+                                />
                             </div>
                             <Button
                                 type="submit"
@@ -291,7 +382,11 @@ export default function AdminSettings({ adminProfile, mailSettings, businessSett
                                 variant="outline"
                                 className="rounded-[2px] border-[#3d4452] bg-[#1a1e26] text-[#f9fafb] hover:border-[#f59e0b]"
                             >
-                                {testMailForm.processing ? <Spinner /> : <Send className="h-4 w-4" />}
+                                {testMailForm.processing ? (
+                                    <Spinner />
+                                ) : (
+                                    <Send className="h-4 w-4" />
+                                )}
                                 Enviar correo de prueba
                             </Button>
                         </form>

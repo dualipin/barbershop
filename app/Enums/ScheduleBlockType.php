@@ -8,6 +8,7 @@ enum ScheduleBlockType: string
     case Vacation = 'vacation';
     case ManualBlock = 'manual_block';
     case Holiday = 'holiday';
+    case WalkInOnly = 'walk_in_only';
 
     public function label(): string
     {
@@ -16,6 +17,7 @@ enum ScheduleBlockType: string
             self::Vacation => 'Vacaciones',
             self::ManualBlock => 'Bloqueo manual',
             self::Holiday => 'Día festivo',
+            self::WalkInOnly => 'Solo sin cita (fecha puntual)',
         };
     }
 }

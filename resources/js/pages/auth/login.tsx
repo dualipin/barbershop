@@ -32,7 +32,11 @@ type LoginProps = {
     status?: string | null;
 };
 
-export default function Login({ googleEnabled, authStep = null, status }: LoginProps) {
+export default function Login({
+    googleEnabled,
+    authStep = null,
+    status,
+}: LoginProps) {
     const { flash } = usePage<SharedPageProps>().props;
     const [step, setStep] = useState<AuthStep>(authStep ?? null);
     const [resendCooldown, setResendCooldown] = useState(0);
@@ -45,7 +49,10 @@ export default function Login({ googleEnabled, authStep = null, status }: LoginP
 
     useEffect(() => {
         if (resendCooldown <= 0) return;
-        const timer = window.setTimeout(() => setResendCooldown((c) => c - 1), 1000);
+        const timer = window.setTimeout(
+            () => setResendCooldown((c) => c - 1),
+            1000,
+        );
         return () => window.clearTimeout(timer);
     }, [resendCooldown]);
 
@@ -138,15 +145,20 @@ export default function Login({ googleEnabled, authStep = null, status }: LoginP
                             Ingresa o crea tu cuenta
                         </h2>
                         <p className="text-xs text-[#9ba3af]">
-                            Sin contraseñas para clientes. Si eres parte del equipo, ingresa tu usuario o correo.
+                            Sin contraseñas para clientes. Si eres parte del
+                            equipo, ingresa tu usuario o correo.
                         </p>
                     </div>
 
                     <a
                         href="/auth/google"
-                        className="flex w-full items-center justify-center gap-2.5 rounded-[2px] border border-[#3d4452] bg-[#1a1e26] px-4 py-2.5 text-sm font-semibold text-[#f9fafb] hover:border-[#f59e0b] hover:bg-[#1f242e] transition-colors"
+                        className="flex w-full items-center justify-center gap-2.5 rounded-[2px] border border-[#3d4452] bg-[#1a1e26] px-4 py-2.5 text-sm font-semibold text-[#f9fafb] transition-colors hover:border-[#f59e0b] hover:bg-[#1f242e]"
                     >
-                        <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
+                        <svg
+                            className="h-4 w-4"
+                            viewBox="0 0 24 24"
+                            aria-hidden="true"
+                        >
                             <path
                                 fill="#EA4335"
                                 d="M12 5c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 1.09 14.97 0 12 0 7.39 0 3.44 2.69 1.52 6.6l3.66 2.84C6.06 6.86 8.79 5 12 5z"
@@ -168,14 +180,15 @@ export default function Login({ googleEnabled, authStep = null, status }: LoginP
                     </a>
 
                     {!googleEnabled && (
-                        <p className="text-[11px] text-[#717b8f] text-center">
-                            Google OAuth pendiente de configurar en variables de entorno.
+                        <p className="text-center text-[11px] text-[#717b8f]">
+                            Google OAuth pendiente de configurar en variables de
+                            entorno.
                         </p>
                     )}
 
                     <div className="relative flex items-center py-1">
                         <div className="flex-grow border-t border-[#262a34]" />
-                        <span className="mx-3 shrink-0 font-mono text-[11px] uppercase tracking-wider text-[#717b8f]">
+                        <span className="mx-3 shrink-0 font-mono text-[11px] tracking-wider text-[#717b8f] uppercase">
                             o con tu correo / usuario
                         </span>
                         <div className="flex-grow border-t border-[#262a34]" />
@@ -183,7 +196,10 @@ export default function Login({ googleEnabled, authStep = null, status }: LoginP
 
                     <form onSubmit={handleIdentifySubmit} className="space-y-4">
                         <div className="space-y-1.5">
-                            <Label htmlFor="identifier" className="text-xs font-medium text-[#e2e4e9]">
+                            <Label
+                                htmlFor="identifier"
+                                className="text-xs font-medium text-[#e2e4e9]"
+                            >
                                 Correo electrónico o usuario del equipo
                             </Label>
                             <Input
@@ -191,14 +207,21 @@ export default function Login({ googleEnabled, authStep = null, status }: LoginP
                                 type="text"
                                 name="identifier"
                                 value={identifyForm.data.identifier}
-                                onChange={(e) => identifyForm.setData('identifier', e.target.value)}
+                                onChange={(e) =>
+                                    identifyForm.setData(
+                                        'identifier',
+                                        e.target.value,
+                                    )
+                                }
                                 placeholder="tucorreo@ejemplo.com o ADMIN"
                                 autoFocus
                                 autoComplete="username"
                                 required
                                 className="rounded-[2px] border-[#262a34] bg-[#0e1013] text-[#f9fafb] placeholder:text-[#717b8f] focus-visible:border-[#f59e0b]"
                             />
-                            <InputError message={identifyForm.errors.identifier} />
+                            <InputError
+                                message={identifyForm.errors.identifier}
+                            />
                         </div>
 
                         <Button
@@ -225,12 +248,14 @@ export default function Login({ googleEnabled, authStep = null, status }: LoginP
                         Usar otra cuenta
                     </button>
 
-                    <div className="rounded-[2px] border border-[#262a34] bg-[#0e1013] p-3 flex items-center gap-3">
+                    <div className="flex items-center gap-3 rounded-[2px] border border-[#262a34] bg-[#0e1013] p-3">
                         <div className="flex h-9 w-9 items-center justify-center rounded-[2px] bg-[#f59e0b]/15 text-[#f59e0b]">
                             <KeyRound className="h-4 w-4" />
                         </div>
                         <div className="min-w-0">
-                            <p className="text-xs text-[#9ba3af]">Acceso de equipo</p>
+                            <p className="text-xs text-[#9ba3af]">
+                                Acceso de equipo
+                            </p>
                             <p className="truncate font-mono text-sm font-semibold text-[#f9fafb]">
                                 {step.displayName || step.identifier}
                             </p>
@@ -239,7 +264,10 @@ export default function Login({ googleEnabled, authStep = null, status }: LoginP
 
                     <div className="space-y-1.5">
                         <div className="flex items-center justify-between">
-                            <Label htmlFor="password" className="text-xs font-medium text-[#e2e4e9]">
+                            <Label
+                                htmlFor="password"
+                                className="text-xs font-medium text-[#e2e4e9]"
+                            >
                                 Contraseña
                             </Label>
                             <Link
@@ -253,14 +281,21 @@ export default function Login({ googleEnabled, authStep = null, status }: LoginP
                             id="password"
                             name="password"
                             value={staffForm.data.password}
-                            onChange={(e) => staffForm.setData('password', e.target.value)}
+                            onChange={(e) =>
+                                staffForm.setData('password', e.target.value)
+                            }
                             autoFocus
                             autoComplete="current-password"
                             required
                             placeholder="Ingresa tu contraseña"
                             className="rounded-[2px] border-[#262a34] bg-[#0e1013] text-[#f9fafb]"
                         />
-                        <InputError message={staffForm.errors.password || staffForm.errors.identifier} />
+                        <InputError
+                            message={
+                                staffForm.errors.password ||
+                                staffForm.errors.identifier
+                            }
+                        />
                     </div>
 
                     <Button
@@ -286,12 +321,14 @@ export default function Login({ googleEnabled, authStep = null, status }: LoginP
                         Cambiar correo
                     </button>
 
-                    <div className="rounded-[2px] border border-[#262a34] bg-[#0e1013] p-3 flex items-center gap-3">
+                    <div className="flex items-center gap-3 rounded-[2px] border border-[#262a34] bg-[#0e1013] p-3">
                         <div className="flex h-9 w-9 items-center justify-center rounded-[2px] bg-[#f59e0b]/15 text-[#f59e0b]">
                             <Mail className="h-4 w-4" />
                         </div>
                         <div className="min-w-0">
-                            <p className="text-xs text-[#9ba3af]">Código enviado a</p>
+                            <p className="text-xs text-[#9ba3af]">
+                                Código enviado a
+                            </p>
                             <p className="truncate font-mono text-sm font-semibold text-[#f9fafb]">
                                 {step.identifier}
                             </p>
@@ -310,25 +347,53 @@ export default function Login({ googleEnabled, authStep = null, status }: LoginP
                                 autoFocus
                             >
                                 <InputOTPGroup>
-                                    <InputOTPSlot index={0} className="border-[#3d4452] bg-[#0e1013] text-[#f9fafb]" />
-                                    <InputOTPSlot index={1} className="border-[#3d4452] bg-[#0e1013] text-[#f9fafb]" />
-                                    <InputOTPSlot index={2} className="border-[#3d4452] bg-[#0e1013] text-[#f9fafb]" />
-                                    <InputOTPSlot index={3} className="border-[#3d4452] bg-[#0e1013] text-[#f9fafb]" />
-                                    <InputOTPSlot index={4} className="border-[#3d4452] bg-[#0e1013] text-[#f9fafb]" />
-                                    <InputOTPSlot index={5} className="border-[#3d4452] bg-[#0e1013] text-[#f9fafb]" />
+                                    <InputOTPSlot
+                                        index={0}
+                                        className="border-[#3d4452] bg-[#0e1013] text-[#f9fafb]"
+                                    />
+                                    <InputOTPSlot
+                                        index={1}
+                                        className="border-[#3d4452] bg-[#0e1013] text-[#f9fafb]"
+                                    />
+                                    <InputOTPSlot
+                                        index={2}
+                                        className="border-[#3d4452] bg-[#0e1013] text-[#f9fafb]"
+                                    />
+                                    <InputOTPSlot
+                                        index={3}
+                                        className="border-[#3d4452] bg-[#0e1013] text-[#f9fafb]"
+                                    />
+                                    <InputOTPSlot
+                                        index={4}
+                                        className="border-[#3d4452] bg-[#0e1013] text-[#f9fafb]"
+                                    />
+                                    <InputOTPSlot
+                                        index={5}
+                                        className="border-[#3d4452] bg-[#0e1013] text-[#f9fafb]"
+                                    />
                                 </InputOTPGroup>
                             </InputOTP>
                         </div>
-                        <InputError message={otpForm.errors.code || otpForm.errors.email} />
+                        <InputError
+                            message={
+                                otpForm.errors.code || otpForm.errors.email
+                            }
+                        />
                     </div>
 
                     <Button
                         type="submit"
-                        disabled={otpForm.processing || otpForm.data.code.length < 6}
+                        disabled={
+                            otpForm.processing || otpForm.data.code.length < 6
+                        }
                         data-test="verify-otp-button"
                         className="w-full rounded-[2px] bg-[#f59e0b] font-bold text-[#0e1013] hover:bg-[#d97706]"
                     >
-                        {otpForm.processing ? <Spinner /> : <ShieldCheck className="h-4 w-4" />}
+                        {otpForm.processing ? (
+                            <Spinner />
+                        ) : (
+                            <ShieldCheck className="h-4 w-4" />
+                        )}
                         Verificar código
                     </Button>
 

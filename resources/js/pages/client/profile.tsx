@@ -27,9 +27,12 @@ export default function ClientProfile({ profile }: Props) {
         name: profile.name,
         phone: profile.phone,
         notification_preferences: {
-            appointment_reminder: profile.notification_preferences?.appointment_reminder ?? true,
-            return_reminder: profile.notification_preferences?.return_reminder ?? true,
-            order_updates: profile.notification_preferences?.order_updates ?? true,
+            appointment_reminder:
+                profile.notification_preferences?.appointment_reminder ?? true,
+            return_reminder:
+                profile.notification_preferences?.return_reminder ?? true,
+            order_updates:
+                profile.notification_preferences?.order_updates ?? true,
         },
     });
 
@@ -49,7 +52,7 @@ export default function ClientProfile({ profile }: Props) {
 
                 <form
                     onSubmit={handleSubmit}
-                    className="rounded-[4px] border border-[#262a34] bg-[#14171d] p-6 space-y-5"
+                    className="space-y-5 rounded-[4px] border border-[#262a34] bg-[#14171d] p-6"
                 >
                     <div className="flex items-center gap-3 border-b border-[#262a34] pb-4">
                         {profile.avatar_path ? (
@@ -67,15 +70,21 @@ export default function ClientProfile({ profile }: Props) {
                             <p className="font-display text-base font-bold text-[#f9fafb]">
                                 {profile.name}
                             </p>
-                            <p className="font-mono text-xs text-[#9ba3af]">{profile.email}</p>
+                            <p className="font-mono text-xs text-[#9ba3af]">
+                                {profile.email}
+                            </p>
                         </div>
                     </div>
 
                     <div className="space-y-1.5">
-                        <Label className="text-xs text-[#e2e4e9]">Nombre completo</Label>
+                        <Label className="text-xs text-[#e2e4e9]">
+                            Nombre completo
+                        </Label>
                         <Input
                             value={form.data.name}
-                            onChange={(e) => form.setData('name', e.target.value)}
+                            onChange={(e) =>
+                                form.setData('name', e.target.value)
+                            }
                             required
                             className="rounded-[2px] border-[#262a34] bg-[#0e1013] text-[#f9fafb]"
                         />
@@ -83,10 +92,14 @@ export default function ClientProfile({ profile }: Props) {
                     </div>
 
                     <div className="space-y-1.5">
-                        <Label className="text-xs text-[#e2e4e9]">Teléfono / WhatsApp</Label>
+                        <Label className="text-xs text-[#e2e4e9]">
+                            Teléfono / WhatsApp
+                        </Label>
                         <Input
                             value={form.data.phone}
-                            onChange={(e) => form.setData('phone', e.target.value)}
+                            onChange={(e) =>
+                                form.setData('phone', e.target.value)
+                            }
                             required
                             className="rounded-[2px] border-[#262a34] bg-[#0e1013] text-[#f9fafb]"
                         />
@@ -94,14 +107,17 @@ export default function ClientProfile({ profile }: Props) {
                     </div>
 
                     <div className="space-y-3 rounded-[2px] border border-[#262a34] bg-[#0e1013] p-4">
-                        <p className="text-xs font-semibold text-[#f9fafb] flex items-center gap-2">
+                        <p className="flex items-center gap-2 text-xs font-semibold text-[#f9fafb]">
                             <Bell className="h-3.5 w-3.5 text-[#f59e0b]" />
                             Preferencias de notificaciones por correo
                         </p>
 
                         <label className="flex items-center gap-2.5 text-xs text-[#e2e4e9]">
                             <Checkbox
-                                checked={form.data.notification_preferences.appointment_reminder}
+                                checked={
+                                    form.data.notification_preferences
+                                        .appointment_reminder
+                                }
                                 onCheckedChange={(checked) =>
                                     form.setData('notification_preferences', {
                                         ...form.data.notification_preferences,
@@ -114,7 +130,10 @@ export default function ClientProfile({ profile }: Props) {
 
                         <label className="flex items-center gap-2.5 text-xs text-[#e2e4e9]">
                             <Checkbox
-                                checked={form.data.notification_preferences.return_reminder}
+                                checked={
+                                    form.data.notification_preferences
+                                        .return_reminder
+                                }
                                 onCheckedChange={(checked) =>
                                     form.setData('notification_preferences', {
                                         ...form.data.notification_preferences,
@@ -122,12 +141,16 @@ export default function ClientProfile({ profile }: Props) {
                                     })
                                 }
                             />
-                            Recordatorio cuando se cumpla el tiempo sugerido de regreso
+                            Recordatorio cuando se cumpla el tiempo sugerido de
+                            regreso
                         </label>
 
                         <label className="flex items-center gap-2.5 text-xs text-[#e2e4e9]">
                             <Checkbox
-                                checked={form.data.notification_preferences.order_updates}
+                                checked={
+                                    form.data.notification_preferences
+                                        .order_updates
+                                }
                                 onCheckedChange={(checked) =>
                                     form.setData('notification_preferences', {
                                         ...form.data.notification_preferences,

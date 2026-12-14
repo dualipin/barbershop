@@ -2,14 +2,19 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\AppointmentStatus;
+use App\Enums\BarberStatus;
+use App\Enums\ScheduleBlockStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Appointment;
 use App\Models\AuditLog;
 use App\Models\Barber;
 use App\Models\Client;
 use App\Models\Product;
+use App\Models\ScheduleBlock;
 use App\Models\Service;
 use App\Services\SettingsService;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -19,10 +24,75 @@ class AdminDashboardController extends Controller
         private readonly SettingsService $settings,
     ) {}
 
-    public function index(): Response
+    public function index(Request $request): Response
     {
         $completedSteps = $this->settings->get('onboarding.completed_steps', []);
         $skippedSteps = $this->settings->get('onboarding.skipped_steps', []);
+        $today = now()->toDateString();
+
+        $todayStatusCounts = Appointment::query()
+            ->whereDate('starts_at', $today)
+            ->selectRaw('status, COUNT(*) as total')
+            ->groupBy('status')
+            ->pluck('total', 'status')
+            ->all();
+
+        $pendingAbsences = ScheduleBlock::query()
+            ->whereNotNull('barber_id')
+            ->where('status', ScheduleBlockStatus::Pending)
+            ->with('barber.user:id,name')
+            ->orderBy('starts_at')
+            ->get()
+            ->map(static fn (ScheduleBlock $b): array => [
+                'id' => $b->id,
+                'barber_name' => $b->barber?->user->name ?? 'Barbero',
+                'starts_at' => $b->starts_at->format('d/m/Y'),
+                'ends_at' => $b->ends_at?->format('d/m/Y') ?? 'Indefinido',
+                'reason' => $b->reason,
+            ])
+            ->values();
+
+        $mailFailureAlerts = $request->user()
+            ->unreadNotifications()
+            ->get()
+            ->filter(static fn ($n): bool => ($n->data['category'] ?? '') === 'mail_failure')
+            ->map(static fn ($n): array => [
+                'id' => $n->id,
+                'title' => (string) ($n->data['title'] ?? 'Fallo de correo'),
+                'message' => (string) ($n->data['message'] ?? ''),
+                'created_at' => $n->created_at?->format('d/m H:i'),
+            ])
+            ->values();
+
+        $upcomingToday = Appointment::query()
+            ->whereDate('starts_at', $today)
+            ->whereIn('status', Appointment::activeStatusValues())
+            ->with(['client:id,name', 'barber.user:id,name', 'service:id,name'])
+            ->orderBy('starts_at')
+            ->limit(6)
+            ->get()
+            ->map(static fn (Appointment $a): array => [
+                'id' => $a->id,
+                'time' => $a->starts_at->format('H:i'),
+                'attendee' => $a->attendeeDisplayForBarber(),
+                'barber_name' => $a->barber->user->name ?? 'Barbero',
+                'service_name' => $a->service->name ?? 'Servicio',
+                'status_label' => $a->status->label(),
+            ])
+            ->values();
+
+        $barbersInShift = Barber::query()
+            ->where('status', BarberStatus::Active)
+            ->with('user:id,name')
+            ->orderBy('display_order')
+            ->get()
+            ->map(static fn (Barber $b): array => [
+                'id' => $b->id,
+                'name' => $b->user->name ?? 'Barbero',
+                'availability' => $b->availability_status->value,
+                'availability_label' => $b->availability_status->label(),
+            ])
+            ->values();
 
         return Inertia::render('admin/dashboard', [
             'onboarding' => [
@@ -36,7 +106,19 @@ class AdminDashboardController extends Controller
                 'barbersCount' => Barber::query()->count(),
                 'productsCount' => Product::query()->where('is_active', true)->count(),
                 'clientsCount' => Client::query()->count(),
-                'todayAppointmentsCount' => Appointment::query()->whereDate('starts_at', now()->toDateString())->count(),
+                'todayAppointmentsCount' => Appointment::query()->whereDate('starts_at', $today)->count(),
+                'todayStatusCounts' => [
+                    'pending' => (int) ($todayStatusCounts[AppointmentStatus::Pending->value] ?? 0),
+                    'confirmed' => (int) ($todayStatusCounts[AppointmentStatus::Confirmed->value] ?? 0),
+                    'in_progress' => (int) ($todayStatusCounts[AppointmentStatus::InProgress->value] ?? 0),
+                    'completed' => (int) ($todayStatusCounts[AppointmentStatus::Completed->value] ?? 0),
+                    'cancelled' => (int) ($todayStatusCounts[AppointmentStatus::Cancelled->value] ?? 0),
+                    'no_show' => (int) ($todayStatusCounts[AppointmentStatus::NoShow->value] ?? 0),
+                ],
+                'upcomingToday' => $upcomingToday,
+                'barbersInShift' => $barbersInShift,
+                'pendingAbsences' => $pendingAbsences,
+                'mailFailureAlerts' => $mailFailureAlerts,
                 'recentAuditLogs' => AuditLog::query()
                     ->with('user:id,name,username')
                     ->latest('created_at')

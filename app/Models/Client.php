@@ -105,6 +105,22 @@ class Client extends Model
         return $this->hasMany(Review::class);
     }
 
+    public function isBookingSuspended(): bool
+    {
+        return $this->booking_suspended_at !== null;
+    }
+
+    public function wantsEmailNotification(string $key): bool
+    {
+        $prefs = $this->notification_preferences;
+
+        if (! is_array($prefs) || ! array_key_exists($key, $prefs)) {
+            return true;
+        }
+
+        return (bool) $prefs[$key];
+    }
+
     /**
      * @return array<string, string>
      */

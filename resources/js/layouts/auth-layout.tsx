@@ -15,12 +15,12 @@ export default function AuthLayout({
     const { business } = usePage<SharedPageProps>().props;
 
     return (
-        <div className="min-h-screen bg-[#0e1013] text-[#e2e4e9] flex flex-col justify-between px-4 py-8 sm:px-6">
-            <div className="mx-auto w-full max-w-md flex-1 flex flex-col justify-center">
+        <div className="flex min-h-screen flex-col justify-between bg-[#0e1013] px-4 py-8 text-[#e2e4e9] sm:px-6">
+            <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center">
                 <div className="mb-6 flex flex-col items-center text-center">
                     <Link
                         href="/"
-                        className="mb-4 inline-flex items-center gap-3 group"
+                        className="group mb-4 inline-flex items-center gap-3"
                     >
                         {business?.logo_path ? (
                             <img
@@ -37,8 +37,9 @@ export default function AuthLayout({
                             <p className="font-display text-lg font-bold tracking-tight text-[#f9fafb]">
                                 {business?.name || 'Barbería Jadhi'}
                             </p>
-                            <p className="font-mono text-[11px] uppercase tracking-widest text-[#9ba3af]">
-                                {business?.address || 'Cd. Pemex, Calle del Cendi'}
+                            <p className="font-mono text-[11px] tracking-widest text-[#9ba3af] uppercase">
+                                {business?.address ||
+                                    'Cd. Pemex, Calle del Cendi'}
                             </p>
                         </div>
                     </Link>
@@ -61,7 +62,9 @@ export default function AuthLayout({
             </div>
 
             <footer className="mt-8 text-center font-mono text-xs text-[#717b8f]">
-                {business?.name || 'Barbería Jadhi'} · Tel. {business?.phone || '9361033091'} · {business?.hours_summary || '9:00 a.m. – 6:00 p.m.'}
+                {business?.name || 'Barbería Jadhi'} · Tel.{' '}
+                {business?.phone || '9361033091'} ·{' '}
+                {business?.hours_summary || '9:00 a.m. – 6:00 p.m.'}
             </footer>
         </div>
     );

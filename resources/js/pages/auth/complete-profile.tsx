@@ -12,7 +12,11 @@ type Props = {
     email: string;
 };
 
-export default function CompleteProfile({ prefilledName, prefilledPhone, email }: Props) {
+export default function CompleteProfile({
+    prefilledName,
+    prefilledPhone,
+    email,
+}: Props) {
     const form = useForm({
         name: prefilledName || '',
         phone: prefilledPhone || '',
@@ -38,7 +42,10 @@ export default function CompleteProfile({ prefilledName, prefilledPhone, email }
 
             <form onSubmit={handleSubmit} className="space-y-4">
                 <div className="space-y-1.5">
-                    <Label htmlFor="name" className="text-xs font-medium text-[#e2e4e9]">
+                    <Label
+                        htmlFor="name"
+                        className="text-xs font-medium text-[#e2e4e9]"
+                    >
                         Nombre completo
                     </Label>
                     <Input
@@ -58,7 +65,10 @@ export default function CompleteProfile({ prefilledName, prefilledPhone, email }
                 </div>
 
                 <div className="space-y-1.5">
-                    <Label htmlFor="phone" className="text-xs font-medium text-[#e2e4e9]">
+                    <Label
+                        htmlFor="phone"
+                        className="text-xs font-medium text-[#e2e4e9]"
+                    >
                         Teléfono / WhatsApp
                     </Label>
                     <Input
@@ -73,7 +83,8 @@ export default function CompleteProfile({ prefilledName, prefilledPhone, email }
                         className="rounded-[2px] border-[#262a34] bg-[#0e1013] text-[#f9fafb]"
                     />
                     <p className="text-[11px] text-[#9ba3af]">
-                        Para contactarte ante cualquier cambio en tu cita o pedido.
+                        Para contactarte ante cualquier cambio en tu cita o
+                        pedido.
                     </p>
                     <InputError message={form.errors.phone} />
                 </div>

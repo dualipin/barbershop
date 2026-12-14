@@ -35,9 +35,9 @@ El sistema contempla tres interfaces: **Administrador**, **Empleado (barbero)** 
 Es **una sola pantalla tanto para registrarse como para iniciar sesión**: el cliente nunca tiene que elegir entre "Crear cuenta" o "Iniciar sesión", ni inventar nombre de usuario ni recordar contraseñas.
 
 - **Clientes — acceso sin contraseña:**
-  - **Continuar con Google:** entra directo sin código de confirmación, ya que Google valida su identidad.
-  - **Con correo electrónico (activo en Fase 1):** escribe su correo y el sistema le envía un **código de confirmación de un solo uso (OTP)** a ese correo para verificar que sea él.
-  - **Con número de teléfono (Fase 2, pendiente de acordar con el dueño):** escribe su teléfono y recibe el código de confirmación por WhatsApp; si no llega o no tiene WhatsApp, se envía por SMS como respaldo. Esta opción permanece oculta hasta que se platiquen costos y condiciones con el dueño.
+    - **Continuar con Google:** entra directo sin código de confirmación, ya que Google valida su identidad.
+    - **Con correo electrónico (activo en Fase 1):** escribe su correo y el sistema le envía un **código de confirmación de un solo uso (OTP)** a ese correo para verificar que sea él.
+    - **Con número de teléfono (Fase 2, pendiente de acordar con el dueño):** escribe su teléfono y recibe el código de confirmación por WhatsApp; si no llega o no tiene WhatsApp, se envía por SMS como respaldo. Esta opción permanece oculta hasta que se platiquen costos y condiciones con el dueño.
 - **Administrador y empleados:** usan la misma pantalla ingresando su usuario, correo o teléfono. Cuando el sistema detecta que pertenece al equipo (administrador o barbero), en lugar de enviar un código OTP muestra el campo de **contraseña** y lo redirige a su panel correspondiente.
 - Ni el administrador ni los barberos pueden registrarse desde la página pública; el administrador es quien da de alta las cuentas de su equipo.
 - **Primera cuenta de administrador:** se entrega creada de fábrica con el usuario `ADMIN` y la contraseña `admin`. Al iniciar sesión por primera vez, el sistema exige definir una contraseña nueva antes de continuar.
@@ -52,12 +52,12 @@ Es **una sola pantalla tanto para registrarse como para iniciar sesión**: el cl
 Cada vez que un cliente se registra con una cuenta nueva (ya sea con Google o verificando un correo nuevo), el sistema le muestra una pantalla breve para confirmar únicamente los datos necesarios, explicando con claridad debajo o arriba de cada campo **para qué se pide**:
 
 1. **Nombre completo:** si entró con Google aparece precargado para confirmar; si entró con correo, lo escribe una sola vez.
-   - *Texto de ayuda:* "Para que el barbero sepa cómo te llamas."
+    - _Texto de ayuda:_ "Para que el barbero sepa cómo te llamas."
 2. **Teléfono / WhatsApp:** como Google y el registro por correo no incluyen el número telefónico, el cliente lo llena esta única vez.
-   - *Texto de ayuda (Fase 1):* "Para contactarte ante cualquier cambio en tu cita o pedido." (Cuando se activen avisos por WhatsApp/SMS en Fase 2, se actualizará a: "Para enviarte la confirmación, los recordatorios de tu cita y avisos importantes.")
+    - _Texto de ayuda (Fase 1):_ "Para contactarte ante cualquier cambio en tu cita o pedido." (Cuando se activen avisos por WhatsApp/SMS en Fase 2, se actualizará a: "Para enviarte la confirmación, los recordatorios de tu cita y avisos importantes.")
 3. **Pantalla "Todo está listo":** al guardar, el cliente ve una confirmación amigable con el mensaje **"Todo está listo"** y el botón **Continuar** (o **"Continuar con mi reserva"** si venía agendando un corte).
-   - Si entró directo desde la portada, pasa a su panel de cliente.
-   - **Si venía reservando un corte desde la galería o confirmando su carrito**, regresa automáticamente al resumen donde iba para terminar su cita o pedido sin perder nada de su selección.
+    - Si entró directo desde la portada, pasa a su panel de cliente.
+    - **Si venía reservando un corte desde la galería o confirmando su carrito**, regresa automáticamente al resumen donde iba para terminar su cita o pedido sin perder nada de su selección.
 
 Si en la base de datos ya existía un registro provisional con ese mismo número telefónico (creado durante un servicio sin cita en el local), ambas cuentas **se unen automáticamente** para conservar todo su historial de visitas.
 
@@ -96,6 +96,7 @@ El proceso sigue cinco pasos lineales sin interrupciones intermedias:
 5. **Revisar resumen y tocar Confirmar**, quedando la cita agendada al instante.
 
 Reglas del flujo de reserva:
+
 - Existen tres puntos de entrada al mismo flujo: desde una foto de la galería, desde el perfil de un barbero o desde el botón principal "Reservar".
 - El calendario calcula la disponibilidad real combinando la duración del servicio, el turno del barbero, los bloqueos manuales, las citas ya ocupadas y los días laborales del negocio.
 - Los días configurados para trabajar exclusivamente por orden de llegada se muestran deshabilitados en el calendario con la leyenda: "Este día solo atendemos sin cita, ven directo".
@@ -103,6 +104,7 @@ Reglas del flujo de reserva:
 - **¿Para quién es la cita?** En el resumen aparece la línea "Para: Juan (tú)" con un botón **Cambiar**. Al tocarlo se muestran como botones los nombres de personas para las que ya reservó antes (por ejemplo, "Mateo") y la opción "Otra persona", que solo pide escribir el nombre. Los nombres quedan guardados para la próxima vez. El barbero ve la cita como "Mateo (reservó Juan)" y los avisos le llegan a quien reservó.
 
 Reglas de disponibilidad para reservar:
+
 - **Anticipación mínima de 2 horas:** solo se muestran horarios que empiecen al menos 2 horas después del momento de la reserva, siempre que estén libres.
 - **Hasta dónde se puede reservar:** mientras existan horarios abiertos en la agenda (el administrador define cuántos días hacia adelante se abren; por defecto 30).
 - **Varias citas permitidas:** un cliente puede tener varias citas activas, pero **no dos citas del mismo servicio el mismo día para la misma persona**. Si la cita es para otra persona (por ejemplo, su hijo), sí se permite el mismo servicio ese mismo día.
@@ -118,13 +120,13 @@ Reglas de disponibilidad para reservar:
 
 Cuenta con una barra superior (buscador global, campana de avisos, foto de perfil y cierre de sesión) y un menú lateral organizado en cinco grupos:
 
-| Grupo | Módulos que incluye |
-|---|---|
+| Grupo     | Módulos que incluye                                                   |
+| --------- | --------------------------------------------------------------------- |
 | Operación | Panel principal (Dashboard), Agenda, Servicio sin cita, Ventas y caja |
-| Equipo | Barberos, Asistencia, Liquidación |
-| Negocio | Clientes, Servicios, Inventario y productos, Promociones |
-| Contenido | Galería, Reseñas |
-| Sistema | Reportes, Bitácora, Configuración |
+| Equipo    | Barberos, Asistencia, Liquidación                                     |
+| Negocio   | Clientes, Servicios, Inventario y productos, Promociones              |
+| Contenido | Galería, Reseñas                                                      |
+| Sistema   | Reportes, Bitácora, Configuración                                     |
 
 **Asistente de configuración inicial:** la primera vez que el administrador entra (después de actualizar su contraseña inicial), el sistema le presenta una guía paso a paso con barra de progreso para cargar datos del negocio, horarios, servicios, barberos, productos, costos de envío y cuenta de correo remitente (Gmail). Puede omitir pasos y retomarlos después desde el panel principal.
 
@@ -133,6 +135,7 @@ Cuenta con una barra superior (buscador global, campana de avisos, foto de perfi
 Dividido en dos pestañas para no mezclar tareas del momento con estadísticas históricas.
 
 **Pestaña "Hoy" (vista predeterminada):**
+
 - Si la caja del día aún no se ha abierto, el primer recuadro en pantalla es el botón **Abrir caja**.
 - **Panel de alertas con acción directa:** insumos o productos con existencias bajas, reseñas nuevas, pedidos recién llegados de la tienda, avisos de ausencia de barberos, comprobantes de transferencia pendientes de validar y alerta si ocurre un fallo en el envío de correos.
 - Conteo de citas del día clasificadas por estado (pendientes, confirmadas, en curso, completadas, canceladas y ausencias del cliente).
@@ -142,6 +145,7 @@ Dividido en dos pestañas para no mezclar tareas del momento con estadísticas h
 - **Resumen de caja del día:** ingresos acumulados, gastos, propinas e ingreso neto.
 
 **Pestaña "Rendimiento" (con selector por día, semana o mes que actualiza todos los indicadores):**
+
 - Ingresos totales del periodo, porcentaje comparativo frente al periodo anterior y barra de avance hacia la meta mensual.
 - Proporción de clientes nuevos frente a clientes frecuentes.
 - Lista de los 5 servicios más solicitados.
@@ -174,11 +178,11 @@ El registro detallado de movimientos del sistema vive únicamente en el módulo 
 - Casilla opcional **"Puede operar caja"**, pensada para habilitar a un barbero de confianza en la apertura, registro de gastos y cierre de caja cuando el administrador no se encuentra en el local.
 - Acciones: Nuevo empleado, Editar, Activar o desactivar, Eliminar, Ver desempeño, Ver agenda, Ver liquidación y Ver asistencia.
 - **Manejo de ausencias e inhabilitación por fechas:**
-  1. Cuando un barbero envía un aviso de ausencia (o el administrador bloquea sus fechas directamente por un día, varios días o tiempo indefinido), se abre una vista con todas las citas comprometidas en ese periodo.
-  2. Junto a cada cita afectada, el sistema sugiere automáticamente a otro barbero del equipo que esté libre a esa misma hora y realice ese corte.
-  3. El administrador puede aplicar "Reasignar todas" en un clic o ajustar caso por caso.
-  4. El cliente recibe un aviso tranquilo sin tener que confirmar nada: *"Tu cita del jueves a las 11:00 sigue en pie, ahora te atenderá Luis"*, acompañado de un enlace opcional por si prefiere cambiar el horario.
-  5. Si ningún otro barbero está libre a esa hora exacta, el sistema propone moverla al horario disponible más cercano del mismo día y notifica al cliente de igual manera. Únicamente si el día entero está saturado se cancela la cita, enviando un enlace directo para elegir otro día con su corte ya preseleccionado.
+    1. Cuando un barbero envía un aviso de ausencia (o el administrador bloquea sus fechas directamente por un día, varios días o tiempo indefinido), se abre una vista con todas las citas comprometidas en ese periodo.
+    2. Junto a cada cita afectada, el sistema sugiere automáticamente a otro barbero del equipo que esté libre a esa misma hora y realice ese corte.
+    3. El administrador puede aplicar "Reasignar todas" en un clic o ajustar caso por caso.
+    4. El cliente recibe un aviso tranquilo sin tener que confirmar nada: _"Tu cita del jueves a las 11:00 sigue en pie, ahora te atenderá Luis"_, acompañado de un enlace opcional por si prefiere cambiar el horario.
+    5. Si ningún otro barbero está libre a esa hora exacta, el sistema propone moverla al horario disponible más cercano del mismo día y notifica al cliente de igual manera. Únicamente si el día entero está saturado se cancela la cita, enviando un enlace directo para elegir otro día con su corte ya preseleccionado.
 
 ### 4.5 Liquidación diaria
 
@@ -214,10 +218,12 @@ El registro detallado de movimientos del sistema vive únicamente en el módulo 
 ### 4.9 Inventario y productos
 
 Se divide en dos apartados:
+
 - **Insumos de trabajo interno** (gel, talco, champú, navajas): nombre, cantidad disponible, existencia mínima para alerta, unidad de medida y nombre del proveedor.
 - **Productos a la venta** (visibles en la tienda pública): nombre, fotografía, descripción, precio de venta, categoría, existencia actual, existencia mínima, nombre del proveedor y estado activo o inactivo.
 
 Reglas de inventario:
+
 - Acciones: Nuevo insumo, Nuevo producto, Editar, Registrar entrada, Registrar salida, Ajustar inventario, Activar o desactivar producto y Ver historial de movimientos.
 - Cuando cualquier artículo baja a su nivel mínimo, aparece una alerta en la pestaña "Hoy" del administrador.
 - **Control de apartado en pedidos:** al confirmarse un pedido desde el carrito web, las unidades quedan apartadas; cuando el pedido se marca como entregado, se descuentan definitivamente; si se cancela, vuelven a quedar libres. **Los pedidos pendientes sin pago ni recolección vencen automáticamente tras un plazo configurable** (48 horas por defecto), liberando la mercancía y avisando al cliente. En ventas directas de mostrador el descuento es inmediato al cobrar.
@@ -294,6 +300,7 @@ Reglas de inventario:
 Diseñada específicamente para pantallas verticales de teléfono celular. En la cabecera muestra el nombre del barbero, su foto, su estado actual (que cambia solo) y la campana de avisos.
 
 **Barra de navegación inferior de cinco accesos:**
+
 - **Hoy**
 - **Agenda**
 - **Botón central destacado: Sin cita**
@@ -328,6 +335,7 @@ Cada vez que el barbero toca "Completar" en una cita, o inmediatamente después 
 En el caso normal, sin productos ni descuento, sigue siendo **un solo toque**.
 
 Reglas del cobro rápido:
+
 - Si toca **Transferencia**, se muestra en pantalla la cuenta CLABE o código QR de la barbería para que el cliente pueda copiarlo o escanearlo ahí mismo.
 - Al cobrar aparece un aviso temporal en pantalla con la opción **"Deshacer"** disponible durante 5 minutos por si presionó el método equivocado; transcurrido ese tiempo, solo el administrador puede editar el movimiento.
 - El barbero no puede cambiar precios del catálogo. Solo puede aplicar los descuentos rápidos permitidos, y cada uno queda registrado con su nombre, hora y motivo para cualquier aclaración posterior. Descuentos mayores al tope o pagos divididos se dejan pendientes para el administrador.
@@ -434,24 +442,24 @@ Bandeja con confirmaciones de reserva, avisos de cambios de horario o de barbero
 
 ### 7.1 Tabla de avisos por rol (Fase 1)
 
-| Evento del sistema | Cliente | Barbero | Administrador |
-|---|---|---|---|
-| Código de verificación para inicio de sesión del cliente (OTP) | Correo (Fase 1) | No aplica | No aplica |
-| Nueva cita reservada (confirmada al instante) | App y correo | App y correo | App |
-| Recordatorio un día antes de la cita | App y correo | No aplica | No aplica |
-| Cita cancelada, reprogramada o reasignada | App y correo | App y correo | App |
-| Suspensión de reservas tras 3 inasistencias (con explicación del motivo) | App y correo | No aplica | App |
-| Barbero reporta que no asistirá | No aplica | No aplica | App y correo |
-| Nuevo pedido en tienda en línea | No aplica | No aplica | App y correo |
-| Cambio de estado en un pedido | App y correo | No aplica | No aplica |
-| Pedido cancelado por vencimiento de tiempo | App y correo | No aplica | App |
-| Solicitud de reseña al terminar un corte | App y correo | No aplica | No aplica |
-| Recordatorio por tiempo sugerido de regreso | App y correo | No aplica | No aplica |
-| Liquidación marcada como pagada | No aplica | App | No aplica |
-| Alertas de stock bajo, reseña nueva o comprobante recibido | No aplica | No aplica | App |
-| Fallo en el envío de correos del sistema | No aplica | No aplica | App |
-| Promociones y descuentos vigentes | Solo en App y página web | No aplica | No aplica |
-| Recuperación de contraseña del personal | No aplica | Correo | Correo |
+| Evento del sistema                                                       | Cliente                  | Barbero      | Administrador |
+| ------------------------------------------------------------------------ | ------------------------ | ------------ | ------------- |
+| Código de verificación para inicio de sesión del cliente (OTP)           | Correo (Fase 1)          | No aplica    | No aplica     |
+| Nueva cita reservada (confirmada al instante)                            | App y correo             | App y correo | App           |
+| Recordatorio un día antes de la cita                                     | App y correo             | No aplica    | No aplica     |
+| Cita cancelada, reprogramada o reasignada                                | App y correo             | App y correo | App           |
+| Suspensión de reservas tras 3 inasistencias (con explicación del motivo) | App y correo             | No aplica    | App           |
+| Barbero reporta que no asistirá                                          | No aplica                | No aplica    | App y correo  |
+| Nuevo pedido en tienda en línea                                          | No aplica                | No aplica    | App y correo  |
+| Cambio de estado en un pedido                                            | App y correo             | No aplica    | No aplica     |
+| Pedido cancelado por vencimiento de tiempo                               | App y correo             | No aplica    | App           |
+| Solicitud de reseña al terminar un corte                                 | App y correo             | No aplica    | No aplica     |
+| Recordatorio por tiempo sugerido de regreso                              | App y correo             | No aplica    | No aplica     |
+| Liquidación marcada como pagada                                          | No aplica                | App          | No aplica     |
+| Alertas de stock bajo, reseña nueva o comprobante recibido               | No aplica                | No aplica    | App           |
+| Fallo en el envío de correos del sistema                                 | No aplica                | No aplica    | App           |
+| Promociones y descuentos vigentes                                        | Solo en App y página web | No aplica    | No aplica     |
+| Recuperación de contraseña del personal                                  | No aplica                | Correo       | Correo        |
 
 Regla de privacidad: cualquier modificación sobre una cita notifica exclusivamente al cliente dueño de esa reserva y al barbero involucrado.
 

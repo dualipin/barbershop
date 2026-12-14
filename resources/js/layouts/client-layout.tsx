@@ -1,7 +1,15 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import { Bell, Calendar, Home, LogOut, Scissors, ShoppingBag, User } from 'lucide-react';
+import {
+    Calendar,
+    Home,
+    LogOut,
+    Scissors,
+    ShoppingBag,
+    User,
+} from 'lucide-react';
 import { useEffect, type ReactNode } from 'react';
 import { toast } from 'sonner';
+import NotificationsPopover from '@/components/notifications-popover';
 import type { SharedPageProps } from '@/types/auth';
 
 const CLIENT_TABS = [
@@ -13,7 +21,7 @@ const CLIENT_TABS = [
 
 export default function ClientLayout({ children }: { children: ReactNode }) {
     const { url, props } = usePage<SharedPageProps>();
-    const { business, flash, unreadNotificationsCount } = props;
+    const { business, flash } = props;
 
     useEffect(() => {
         if (flash?.success) toast.success(flash.success);
@@ -26,15 +34,19 @@ export default function ClientLayout({ children }: { children: ReactNode }) {
     };
 
     const isActive = (href: string) => {
-        if (href === '/cliente') return url === '/cliente' || url === '/cliente/';
+        if (href === '/cliente')
+            return url === '/cliente' || url === '/cliente/';
         return url.startsWith(href);
     };
 
     return (
-        <div className="min-h-screen bg-[#0e1013] text-[#e2e4e9] flex flex-col pb-16 sm:pb-0">
-            <header className="sticky top-0 z-30 border-b border-[#262a34] bg-[#14171d]/95 backdrop-blur px-4 sm:px-6">
+        <div className="flex min-h-screen flex-col bg-[#0e1013] pb-16 text-[#e2e4e9] sm:pb-0">
+            <header className="sticky top-0 z-30 border-b border-[#262a34] bg-[#14171d]/95 px-4 backdrop-blur sm:px-6">
                 <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-4">
-                    <Link href="/cliente" className="flex items-center gap-2.5 min-w-0">
+                    <Link
+                        href="/cliente"
+                        className="flex min-w-0 items-center gap-2.5"
+                    >
                         <div className="flex h-8 w-8 items-center justify-center rounded-[2px] bg-[#f59e0b] text-[#0e1013]">
                             <Scissors className="h-4 w-4" />
                         </div>
@@ -43,7 +55,7 @@ export default function ClientLayout({ children }: { children: ReactNode }) {
                         </span>
                     </Link>
 
-                    <nav className="hidden sm:flex items-center gap-1">
+                    <nav className="hidden items-center gap-1 sm:flex">
                         {CLIENT_TABS.map((tab) => {
                             const Icon = tab.icon;
                             const active = isActive(tab.href);
@@ -53,7 +65,7 @@ export default function ClientLayout({ children }: { children: ReactNode }) {
                                     href={tab.href}
                                     className={`inline-flex items-center gap-1.5 rounded-[2px] px-3 py-1.5 text-sm transition-colors ${
                                         active
-                                            ? 'bg-[#f59e0b]/15 text-[#f59e0b] font-semibold'
+                                            ? 'bg-[#f59e0b]/15 font-semibold text-[#f59e0b]'
                                             : 'text-[#9ba3af] hover:bg-[#1a1e26] hover:text-[#f9fafb]'
                                     }`}
                                 >
@@ -65,24 +77,13 @@ export default function ClientLayout({ children }: { children: ReactNode }) {
                     </nav>
 
                     <div className="flex items-center gap-2.5">
-                        <button
-                            type="button"
-                            className="relative rounded-[2px] border border-[#262a34] bg-[#1a1e26] p-2 text-[#9ba3af] hover:text-[#f9fafb]"
-                            title="Avisos"
-                        >
-                            <Bell className="h-4 w-4" />
-                            {unreadNotificationsCount > 0 && (
-                                <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-[#f59e0b] text-[10px] font-bold text-[#0e1013]">
-                                    {unreadNotificationsCount}
-                                </span>
-                            )}
-                        </button>
+                        <NotificationsPopover />
 
                         <button
                             type="button"
                             onClick={handleLogout}
                             data-test="logout-button"
-                            className="inline-flex items-center gap-1.5 rounded-[2px] border border-[#3d4452] bg-[#1a1e26] px-3 py-1.5 text-xs font-semibold text-[#e2e4e9] hover:border-[#f59e0b] hover:text-[#f59e0b] transition-colors"
+                            className="inline-flex items-center gap-1.5 rounded-[2px] border border-[#3d4452] bg-[#1a1e26] px-3 py-1.5 text-xs font-semibold text-[#e2e4e9] transition-colors hover:border-[#f59e0b] hover:text-[#f59e0b]"
                         >
                             <LogOut className="h-3.5 w-3.5" />
                             <span>Cerrar sesión</span>
@@ -91,10 +92,12 @@ export default function ClientLayout({ children }: { children: ReactNode }) {
                 </div>
             </header>
 
-            <main className="mx-auto w-full max-w-5xl flex-1 p-4 sm:p-6">{children}</main>
+            <main className="mx-auto w-full max-w-5xl flex-1 p-4 sm:p-6">
+                {children}
+            </main>
 
-            <nav className="fixed bottom-0 inset-x-0 z-30 border-t border-[#262a34] bg-[#14171d] sm:hidden">
-                <div className="grid grid-cols-4 h-16">
+            <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-[#262a34] bg-[#14171d] sm:hidden">
+                <div className="grid h-16 grid-cols-4">
                     {CLIENT_TABS.map((tab) => {
                         const Icon = tab.icon;
                         const active = isActive(tab.href);
@@ -103,7 +106,9 @@ export default function ClientLayout({ children }: { children: ReactNode }) {
                                 key={tab.href}
                                 href={tab.href}
                                 className={`flex flex-col items-center justify-center gap-1 text-[11px] ${
-                                    active ? 'text-[#f59e0b] font-semibold' : 'text-[#9ba3af]'
+                                    active
+                                        ? 'font-semibold text-[#f59e0b]'
+                                        : 'text-[#9ba3af]'
                                 }`}
                             >
                                 <Icon className="h-5 w-5" />

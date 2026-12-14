@@ -7,7 +7,13 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 
-export default function ResetPassword({ token, email }: { token: string; email: string }) {
+export default function ResetPassword({
+    token,
+    email,
+}: {
+    token: string;
+    email: string;
+}) {
     const form = useForm({
         token,
         email: email || '',
@@ -36,12 +42,19 @@ export default function ResetPassword({ token, email }: { token: string; email: 
 
                 <form onSubmit={handleSubmit} className="space-y-4">
                     <div className="space-y-1.5">
-                        <Label htmlFor="email" className="text-xs text-[#e2e4e9]">Correo electrónico</Label>
+                        <Label
+                            htmlFor="email"
+                            className="text-xs text-[#e2e4e9]"
+                        >
+                            Correo electrónico
+                        </Label>
                         <Input
                             id="email"
                             type="email"
                             value={form.data.email}
-                            onChange={(e) => form.setData('email', e.target.value)}
+                            onChange={(e) =>
+                                form.setData('email', e.target.value)
+                            }
                             required
                             className="rounded-[2px] border-[#262a34] bg-[#0e1013] text-[#f9fafb]"
                         />
@@ -49,11 +62,18 @@ export default function ResetPassword({ token, email }: { token: string; email: 
                     </div>
 
                     <div className="space-y-1.5">
-                        <Label htmlFor="password" className="text-xs text-[#e2e4e9]">Nueva contraseña</Label>
+                        <Label
+                            htmlFor="password"
+                            className="text-xs text-[#e2e4e9]"
+                        >
+                            Nueva contraseña
+                        </Label>
                         <PasswordInput
                             id="password"
                             value={form.data.password}
-                            onChange={(e) => form.setData('password', e.target.value)}
+                            onChange={(e) =>
+                                form.setData('password', e.target.value)
+                            }
                             required
                             className="rounded-[2px] border-[#262a34] bg-[#0e1013] text-[#f9fafb]"
                         />
@@ -61,15 +81,27 @@ export default function ResetPassword({ token, email }: { token: string; email: 
                     </div>
 
                     <div className="space-y-1.5">
-                        <Label htmlFor="password_confirmation" className="text-xs text-[#e2e4e9]">Confirmar contraseña</Label>
+                        <Label
+                            htmlFor="password_confirmation"
+                            className="text-xs text-[#e2e4e9]"
+                        >
+                            Confirmar contraseña
+                        </Label>
                         <PasswordInput
                             id="password_confirmation"
                             value={form.data.password_confirmation}
-                            onChange={(e) => form.setData('password_confirmation', e.target.value)}
+                            onChange={(e) =>
+                                form.setData(
+                                    'password_confirmation',
+                                    e.target.value,
+                                )
+                            }
                             required
                             className="rounded-[2px] border-[#262a34] bg-[#0e1013] text-[#f9fafb]"
                         />
-                        <InputError message={form.errors.password_confirmation} />
+                        <InputError
+                            message={form.errors.password_confirmation}
+                        />
                     </div>
 
                     <Button

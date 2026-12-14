@@ -2,7 +2,10 @@
 
 use App\Enums\UserRole;
 use App\Http\Controllers\Admin\AdminDashboardController;
+use App\Http\Controllers\Admin\AgendaController;
 use App\Http\Controllers\Admin\AuditLogController;
+use App\Http\Controllers\Admin\BarberAbsenceController as AdminBarberAbsenceController;
+use App\Http\Controllers\Admin\ClientController as AdminClientController;
 use App\Http\Controllers\Admin\OnboardingController;
 use App\Http\Controllers\Admin\SettingsController as AdminSettingsController;
 use App\Http\Controllers\Auth\ForcePasswordChangeController;
@@ -10,12 +13,27 @@ use App\Http\Controllers\Auth\GoogleAuthController;
 use App\Http\Controllers\Auth\ProfileCompletionController;
 use App\Http\Controllers\Auth\StaffPasswordResetController;
 use App\Http\Controllers\Auth\UnifiedAuthController;
+use App\Http\Controllers\Barber\BarberAbsenceController;
+use App\Http\Controllers\Barber\BarberAppointmentController;
+use App\Http\Controllers\Barber\BarberAttendanceController;
+use App\Http\Controllers\Barber\BarberClientController;
 use App\Http\Controllers\Barber\BarberPanelController;
+use App\Http\Controllers\BookingController;
 use App\Http\Controllers\Client\ClientPanelController;
+use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\PublicSiteController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
-Route::inertia('/', 'welcome')->name('home');
+Route::get('/', [PublicSiteController::class, 'home'])->name('home');
+Route::get('barberos/{barber}', [PublicSiteController::class, 'showBarber'])->name('public.barbers.show');
+
+Route::get('reservar', [BookingController::class, 'show'])->name('booking.show');
+Route::get('reservar/calendario', [BookingController::class, 'calendar'])->name('booking.calendar');
+Route::get('reservar/disponibilidad', [BookingController::class, 'availability'])->name('booking.availability');
+Route::post('reservar/confirmar', [BookingController::class, 'confirm'])
+    ->middleware(['auth', 'active', 'profile.completed', 'role:client'])
+    ->name('booking.confirm');
 
 // Public / Guest Authentication (Mercado Libre unified style)
 Route::middleware('guest')->group(function () {
@@ -44,10 +62,16 @@ Route::middleware('guest')->group(function () {
     Route::post('reset-password', [StaffPasswordResetController::class, 'update'])->name('password.update');
 });
 
-// Logout available for any authenticated user
+// Logout & Notifications available for any authenticated user
 Route::post('logout', [UnifiedAuthController::class, 'logout'])
     ->middleware('auth')
     ->name('logout');
+
+Route::middleware(['auth', 'active'])->group(function () {
+    Route::get('notificaciones', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::post('notificaciones/leer-todas', [NotificationController::class, 'markAllRead'])->name('notifications.read-all');
+    Route::post('notificaciones/{notificationId}/leer', [NotificationController::class, 'markRead'])->name('notifications.read');
+});
 
 // Mandatory first-login password change & client profile completion
 Route::middleware(['auth', 'active'])->group(function () {
@@ -98,6 +122,28 @@ Route::prefix('admin')
         Route::post('asistente/omitir', [OnboardingController::class, 'skipStep'])->name('onboarding.skip');
         Route::post('asistente/finalizar', [OnboardingController::class, 'finish'])->name('onboarding.finish');
 
+        // Phase 2 Admin Operations: Agenda, Barbers/Absences, Clients
+        Route::get('agenda', [AgendaController::class, 'index'])->name('agenda.index');
+        Route::post('agenda/citas', [AgendaController::class, 'storeAppointment'])->name('agenda.appointments.store');
+        Route::patch('agenda/citas/{appointment}', [AgendaController::class, 'updateAppointment'])->name('agenda.appointments.update');
+        Route::post('agenda/citas/{appointment}/cancelar', [AgendaController::class, 'cancelAppointment'])->name('agenda.appointments.cancel');
+        Route::post('agenda/citas/{appointment}/completar', [AgendaController::class, 'completeAppointment'])->name('agenda.appointments.complete');
+        Route::post('agenda/citas/{appointment}/no-asistio', [AgendaController::class, 'markNoShow'])->name('agenda.appointments.no-show');
+        Route::post('agenda/citas/{appointment}/anular-falta', [AgendaController::class, 'waiveNoShow'])->name('agenda.appointments.waive-no-show');
+        Route::post('agenda/bloqueos', [AgendaController::class, 'storeBlock'])->name('agenda.blocks.store');
+        Route::delete('agenda/bloqueos/{scheduleBlock}', [AgendaController::class, 'destroyBlock'])->name('agenda.blocks.destroy');
+
+        Route::get('barberos', [AdminBarberAbsenceController::class, 'index'])->name('barbers.index');
+        Route::patch('barberos/{barber}/estado', [AdminBarberAbsenceController::class, 'updateStatus'])->name('barbers.status');
+        Route::post('barberos/{barber}/bloquear', [AdminBarberAbsenceController::class, 'createBlockForBarber'])->name('barbers.block');
+        Route::get('ausencias/{scheduleBlock}', [AdminBarberAbsenceController::class, 'showAbsence'])->name('absences.show');
+        Route::post('ausencias/{scheduleBlock}/resolver', [AdminBarberAbsenceController::class, 'resolveAbsence'])->name('absences.resolve');
+        Route::post('ausencias/{scheduleBlock}/rechazar', [AdminBarberAbsenceController::class, 'rejectAbsence'])->name('absences.reject');
+
+        Route::get('clientes', [AdminClientController::class, 'index'])->name('clients.index');
+        Route::get('clientes/{client}', [AdminClientController::class, 'show'])->name('clients.show');
+        Route::post('clientes/{client}/reactivar', [AdminClientController::class, 'reactivate'])->name('clients.reactivate');
+
         // Read-only Audit Log (Bitácora)
         Route::get('bitacora', [AuditLogController::class, 'index'])->name('audit-logs.index');
 
@@ -117,7 +163,18 @@ Route::prefix('barbero')
     ->middleware(['auth', 'active', 'password.changed', 'role:barber'])
     ->group(function () {
         Route::get('/', [BarberPanelController::class, 'today'])->name('dashboard');
+        Route::post('asistencia/entrada', [BarberAttendanceController::class, 'checkIn'])->name('attendance.check-in');
+        Route::post('asistencia/salida', [BarberAttendanceController::class, 'checkOut'])->name('attendance.check-out');
         Route::get('agenda', [BarberPanelController::class, 'agenda'])->name('agenda');
+        Route::post('citas/{appointment}/iniciar', [BarberAppointmentController::class, 'start'])->name('appointments.start');
+        Route::post('citas/{appointment}/completar', [BarberAppointmentController::class, 'complete'])->name('appointments.complete');
+        Route::post('citas/{appointment}/no-asistio', [BarberAppointmentController::class, 'markNoShow'])->name('appointments.no-show');
+        Route::post('citas/{appointment}/solicitar-reprogramacion', [BarberAppointmentController::class, 'requestReschedule'])->name('appointments.request-reschedule');
+        Route::get('clientes', [BarberClientController::class, 'index'])->name('clients.index');
+        Route::patch('clientes/{client}/notas', [BarberClientController::class, 'updateNotes'])->name('clients.notes');
+        Route::get('ausencias', [BarberAbsenceController::class, 'index'])->name('absences.index');
+        Route::get('ausencias/citas-afectadas', [BarberAbsenceController::class, 'affectedAppointments'])->name('absences.affected');
+        Route::post('ausencias', [BarberAbsenceController::class, 'store'])->name('absences.store');
         Route::get('sin-cita', [BarberPanelController::class, 'walkIn'])->name('walk-in');
         Route::get('ganancias', [BarberPanelController::class, 'earnings'])->name('earnings');
         Route::get('mas', [BarberPanelController::class, 'more'])->name('more');
@@ -133,7 +190,13 @@ Route::prefix('cliente')
     ->group(function () {
         Route::get('/', [ClientPanelController::class, 'home'])->name('dashboard');
         Route::get('citas', [ClientPanelController::class, 'appointments'])->name('appointments');
+        Route::post('citas/{appointment}/cancelar', [ClientPanelController::class, 'cancelAppointment'])->name('appointments.cancel');
+        Route::post('citas/{appointment}/reprogramar', [ClientPanelController::class, 'rescheduleAppointment'])->name('appointments.reschedule');
         Route::get('tienda', [ClientPanelController::class, 'store'])->name('store');
         Route::get('perfil', [ClientPanelController::class, 'profile'])->name('profile');
         Route::patch('perfil', [ClientPanelController::class, 'updateProfile'])->name('profile.update');
     });
+
+Route::get('citas/{appointment}/calendario.ics', [ClientPanelController::class, 'downloadIcs'])
+    ->middleware(['auth', 'active'])
+    ->name('appointments.ics');

@@ -22,26 +22,34 @@ export default function ForcePasswordChange() {
         <>
             <Head title="Cambiar contraseña inicial" />
 
-            <div className="mb-5 rounded-[2px] border border-[#f59e0b]/40 bg-[#f59e0b]/10 p-3 flex items-start gap-3">
-                <ShieldAlert className="h-5 w-5 shrink-0 text-[#f59e0b] mt-0.5" />
+            <div className="mb-5 flex items-start gap-3 rounded-[2px] border border-[#f59e0b]/40 bg-[#f59e0b]/10 p-3">
+                <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-[#f59e0b]" />
                 <div className="text-xs leading-relaxed text-[#e2e4e9]">
-                    <p className="font-semibold text-[#f9fafb]">Cambio obligatorio de contraseña</p>
+                    <p className="font-semibold text-[#f9fafb]">
+                        Cambio obligatorio de contraseña
+                    </p>
                     <p className="mt-0.5 text-[#9ba3af]">
-                        Por seguridad, debes reemplazar la contraseña de fábrica antes de acceder al panel. Usa al menos 8 caracteres.
+                        Por seguridad, debes reemplazar la contraseña de fábrica
+                        antes de acceder al panel. Usa al menos 8 caracteres.
                     </p>
                 </div>
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-4">
                 <div className="space-y-1.5">
-                    <Label htmlFor="password" className="text-xs font-medium text-[#e2e4e9]">
+                    <Label
+                        htmlFor="password"
+                        className="text-xs font-medium text-[#e2e4e9]"
+                    >
                         Nueva contraseña (mínimo 8 caracteres)
                     </Label>
                     <PasswordInput
                         id="password"
                         name="password"
                         value={form.data.password}
-                        onChange={(e) => form.setData('password', e.target.value)}
+                        onChange={(e) =>
+                            form.setData('password', e.target.value)
+                        }
                         autoFocus
                         required
                         placeholder="Mínimo 8 caracteres"
@@ -51,14 +59,22 @@ export default function ForcePasswordChange() {
                 </div>
 
                 <div className="space-y-1.5">
-                    <Label htmlFor="password_confirmation" className="text-xs font-medium text-[#e2e4e9]">
+                    <Label
+                        htmlFor="password_confirmation"
+                        className="text-xs font-medium text-[#e2e4e9]"
+                    >
                         Confirmar nueva contraseña
                     </Label>
                     <PasswordInput
                         id="password_confirmation"
                         name="password_confirmation"
                         value={form.data.password_confirmation}
-                        onChange={(e) => form.setData('password_confirmation', e.target.value)}
+                        onChange={(e) =>
+                            form.setData(
+                                'password_confirmation',
+                                e.target.value,
+                            )
+                        }
                         required
                         placeholder="Repite tu nueva contraseña"
                         className="rounded-[2px] border-[#262a34] bg-[#0e1013] text-[#f9fafb]"

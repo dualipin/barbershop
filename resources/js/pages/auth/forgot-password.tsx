@@ -35,7 +35,8 @@ export default function ForgotPassword({ status }: { status?: string }) {
                         Recuperar contraseña del equipo
                     </h2>
                     <p className="text-xs text-[#9ba3af]">
-                        Exclusivo para administrador y barberos. Te enviaremos un enlace a tu correo registrado.
+                        Exclusivo para administrador y barberos. Te enviaremos
+                        un enlace a tu correo registrado.
                     </p>
                 </div>
 
@@ -47,14 +48,19 @@ export default function ForgotPassword({ status }: { status?: string }) {
 
                 <form onSubmit={handleSubmit} className="space-y-4">
                     <div className="space-y-1.5">
-                        <Label htmlFor="email" className="text-xs font-medium text-[#e2e4e9]">
+                        <Label
+                            htmlFor="email"
+                            className="text-xs font-medium text-[#e2e4e9]"
+                        >
                             Correo electrónico
                         </Label>
                         <Input
                             id="email"
                             type="email"
                             value={form.data.email}
-                            onChange={(e) => form.setData('email', e.target.value)}
+                            onChange={(e) =>
+                                form.setData('email', e.target.value)
+                            }
                             required
                             autoFocus
                             placeholder="equipo@barberiajadhi.com"
