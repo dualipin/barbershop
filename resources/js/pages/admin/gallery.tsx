@@ -79,9 +79,13 @@ export default function AdminGallery({ photos, barbers, services }: Props) {
         if (!file) return;
         const formData = new FormData();
         formData.append('avatar', file);
-        router.post(`/admin/galeria/barberos/${barberIdTarget}/foto`, formData, {
-            forceFormData: true,
-        });
+        router.post(
+            `/admin/galeria/barberos/${barberIdTarget}/foto`,
+            formData,
+            {
+                forceFormData: true,
+            },
+        );
     };
 
     return (
@@ -95,7 +99,8 @@ export default function AdminGallery({ photos, barbers, services }: Props) {
                             Galería y fotos del equipo
                         </h1>
                         <p className="text-sm text-[#9ba3af]">
-                            Modera el portafolio público y actualiza las fotos de perfil de los barberos.
+                            Modera el portafolio público y actualiza las fotos
+                            de perfil de los barberos.
                         </p>
                     </div>
                     <button
@@ -137,7 +142,7 @@ export default function AdminGallery({ photos, barbers, services }: Props) {
                                         </span>
                                     </div>
                                     <label className="cursor-pointer rounded-[2px] border border-[#3d4452] bg-[#1a1e26] px-2 py-1 text-[10px] font-semibold text-[#f59e0b] hover:border-[#f59e0b]">
-                                        <Upload className="inline h-3 w-3 mr-1" />
+                                        <Upload className="mr-1 inline h-3 w-3" />
                                         Cambiar
                                         <input
                                             type="file"

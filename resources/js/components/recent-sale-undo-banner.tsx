@@ -57,7 +57,9 @@ export default function RecentSaleUndoBanner({
             </div>
             <button
                 type="button"
-                onClick={() => router.post(`${undoBasePath}/${sale.id}/deshacer`)}
+                onClick={() =>
+                    router.post(`${undoBasePath}/${sale.id}/deshacer`)
+                }
                 className="inline-flex shrink-0 items-center gap-1.5 rounded-[2px] border border-[#f59e0b] bg-[#14171d] px-3 py-1.5 font-bold text-[#f59e0b] hover:bg-[#f59e0b] hover:text-[#0e1013]"
             >
                 <RotateCcw className="h-3.5 w-3.5" />

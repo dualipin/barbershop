@@ -14,19 +14,25 @@ use App\Models\BarberAdvance;
 use App\Models\BarberSettlement;
 use App\Models\Sale;
 use App\Models\SaleItem;
+use App\Services\AuditLogService;
+use App\Services\ReportExportService;
 use App\Services\SettlementService;
 use Carbon\CarbonImmutable;
 use DomainException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class SettlementController extends Controller
 {
     public function __construct(
         private readonly SettlementService $settlementService,
+        private readonly ReportExportService $exporter,
+        private readonly AuditLogService $auditLog,
     ) {}
 
     public function index(Request $request): Response
@@ -260,5 +266,55 @@ class SettlementController extends Controller
         );
 
         return back()->with('success', "Adelanto registrado para {$barber->user?->name} y descontado en caja.");
+    }
+
+    public function export(Request $request, string $format): HttpResponse|StreamedResponse
+    {
+        abort_unless(in_array($format, ['pdf', 'xlsx'], true), 404);
+
+        $dateStr = is_string($request->query('date')) && $request->query('date') !== ''
+            ? (string) $request->query('date')
+            : CarbonImmutable::now()->toDateString();
+        $selectedDate = CarbonImmutable::parse($dateStr)->startOfDay();
+
+        $settlements = BarberSettlement::query()
+            ->with('barber.user:id,name')
+            ->orderByDesc('settlement_date')
+            ->limit(100)
+            ->get();
+
+        $columns = ['Fecha', 'Barbero', 'Comisiones', 'Propinas', 'Adelantos', 'Total final', 'Estado'];
+        $rows = $settlements->map(static fn (BarberSettlement $s): array => [
+            $s->settlement_date->format('d/m/Y'),
+            $s->barber->user->name ?? 'Barbero',
+            round((float) $s->commissions_total, 2),
+            round((float) $s->tips_total, 2),
+            round((float) $s->advances_deducted, 2),
+            round((float) $s->final_amount, 2),
+            $s->status->label(),
+        ])->values()->all();
+
+        $this->auditLog->record(
+            action: 'settlements.exported',
+            description: "Exportó liquidaciones ({$format}) con fecha base {$selectedDate->format('d/m/Y')}.",
+            newValues: ['format' => $format, 'count' => count($rows)],
+            actor: $request->user(),
+        );
+
+        if ($format === 'xlsx') {
+            return $this->exporter->exportTableExcel('Liquidaciones', 'liquidaciones-'.now()->format('Ymd-His').'.xlsx', $columns, $rows, [2, 3, 4, 5]);
+        }
+
+        $pdfRows = array_map(static function (array $r): array {
+            foreach ([2, 3, 4, 5] as $idx) {
+                $r[$idx] = '$'.number_format((float) $r[$idx], 2);
+            }
+
+            return $r;
+        }, $rows);
+
+        return $this->exporter->exportTablePdf('Liquidaciones del equipo', 'liquidaciones-'.now()->format('Ymd-His').'.pdf', ["Fecha corte: {$selectedDate->format('d/m/Y')}"], $columns, $pdfRows, [
+            'Registros' => (string) count($rows),
+        ]);
     }
 }

@@ -39,9 +39,15 @@ type Props = {
         username: string | null;
         role: string;
     }>;
+    actionTypes?: string[];
 };
 
-export default function AuditLogs({ logs, filters, users }: Props) {
+export default function AuditLogs({
+    logs,
+    filters,
+    users,
+    actionTypes = [],
+}: Props) {
     const [userId, setUserId] = useState(filters.user_id || '');
     const [action, setAction] = useState(filters.action || '');
     const [dateFrom, setDateFrom] = useState(filters.date_from || '');
@@ -110,11 +116,17 @@ export default function AuditLogs({ logs, filters, users }: Props) {
                     <div className="space-y-1">
                         <Label className="text-xs text-[#9ba3af]">Acción</Label>
                         <Input
+                            list="audit-action-types"
                             value={action}
                             onChange={(e) => setAction(e.target.value)}
                             placeholder="ej. auth."
                             className="rounded-[2px] border-[#262a34] bg-[#0e1013] text-[#f9fafb]"
                         />
+                        <datalist id="audit-action-types">
+                            {actionTypes.map((type) => (
+                                <option key={type} value={type} />
+                            ))}
+                        </datalist>
                     </div>
 
                     <div className="space-y-1">

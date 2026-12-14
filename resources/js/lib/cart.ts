@@ -111,7 +111,10 @@ export function useCart() {
                 return {
                     ...i,
                     available_stock: limit,
-                    quantity: Math.min(Math.max(1, newQuantity), Math.max(1, limit)),
+                    quantity: Math.min(
+                        Math.max(1, newQuantity),
+                        Math.max(1, limit),
+                    ),
                 };
             });
 

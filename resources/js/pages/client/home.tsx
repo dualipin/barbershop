@@ -324,10 +324,13 @@ export default function ClientHome({
                     <div className="flex flex-col gap-3 rounded-[4px] border border-[#f59e0b]/40 bg-[#f59e0b]/10 p-5 sm:flex-row sm:items-center sm:justify-between">
                         <div>
                             <p className="font-display text-sm font-bold text-[#f9fafb]">
-                                ¿Ya toca tu próximo {returnReminder.service_name}?
+                                ¿Ya toca tu próximo{' '}
+                                {returnReminder.service_name}?
                             </p>
                             <p className="text-xs text-[#e2e4e9]">
-                                Han pasado {returnReminder.days_elapsed} días desde tu última visita con {returnReminder.barber_name}.
+                                Han pasado {returnReminder.days_elapsed} días
+                                desde tu última visita con{' '}
+                                {returnReminder.barber_name}.
                             </p>
                         </div>
                         <Link

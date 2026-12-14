@@ -7,6 +7,7 @@ import {
     Plus,
     Send,
     Sparkles,
+    Target,
     Trash2,
     Truck,
     User,
@@ -50,6 +51,9 @@ type Props = {
         unpaid_order_expiry_hours: number;
         zones: Array<{ id?: number; name: string; cost: number }>;
     };
+    commercialSettings?: {
+        monthly_revenue_goal: number;
+    };
     onboarding: {
         completed: boolean;
         completedSteps: number[];
@@ -63,11 +67,12 @@ export default function AdminSettings({
     businessSettings,
     discountSettings,
     storeSettings,
+    commercialSettings,
     onboarding,
 }: Props) {
-    const [shippingMode, setShippingMode] = useState<'pickup_only' | 'flat_rate' | 'zones'>(
-        storeSettings?.shipping_mode ?? 'pickup_only',
-    );
+    const [shippingMode, setShippingMode] = useState<
+        'pickup_only' | 'flat_rate' | 'zones'
+    >(storeSettings?.shipping_mode ?? 'pickup_only');
     const [flatRate, setFlatRate] = useState(
         String(storeSettings?.flat_shipping_rate ?? 0),
     );
@@ -125,6 +130,12 @@ export default function AdminSettings({
 
     const testMailForm = useForm({
         test_email: adminProfile.email || mailSettings.gmail_address || '',
+    });
+
+    const commercialForm = useForm({
+        monthly_revenue_goal: String(
+            commercialSettings?.monthly_revenue_goal ?? 0,
+        ),
     });
 
     const discountBankForm = useForm<{
@@ -514,7 +525,8 @@ export default function AdminSettings({
 
                         <div className="space-y-1.5">
                             <Label className="text-xs text-[#e2e4e9]">
-                                Umbral de alerta de descuentos diarios por barbero
+                                Umbral de alerta de descuentos diarios por
+                                barbero
                             </Label>
                             <Input
                                 type="number"
@@ -756,6 +768,56 @@ export default function AdminSettings({
                     >
                         {savingStore && <Spinner />}
                         Guardar configuración de tienda
+                    </Button>
+                </form>
+
+                <form
+                    onSubmit={(e) => {
+                        e.preventDefault();
+                        commercialForm.post('/admin/configuracion/comercial');
+                    }}
+                    className="space-y-4 rounded-[4px] border border-[#262a34] bg-[#14171d] p-5"
+                >
+                    <div className="flex items-center gap-2 border-b border-[#262a34] pb-3">
+                        <Target className="h-4 w-4 text-[#f59e0b]" />
+                        <h2 className="font-display text-base font-bold text-[#f9fafb]">
+                            Meta comercial mensual
+                        </h2>
+                    </div>
+
+                    <div className="max-w-sm space-y-1.5">
+                        <Label className="text-xs text-[#e2e4e9]">
+                            Meta mensual de ingresos ($)
+                        </Label>
+                        <Input
+                            type="number"
+                            min="0"
+                            step="0.01"
+                            value={commercialForm.data.monthly_revenue_goal}
+                            onChange={(e) =>
+                                commercialForm.setData(
+                                    'monthly_revenue_goal',
+                                    e.target.value,
+                                )
+                            }
+                            className="rounded-[2px] border-[#262a34] bg-[#0e1013] font-mono text-[#f9fafb]"
+                        />
+                        <p className="text-[11px] text-[#717b8f]">
+                            Se utiliza para mostrar la barra de avance en la
+                            pestaña Rendimiento del Panel principal.
+                        </p>
+                        <InputError
+                            message={commercialForm.errors.monthly_revenue_goal}
+                        />
+                    </div>
+
+                    <Button
+                        type="submit"
+                        disabled={commercialForm.processing}
+                        className="rounded-[2px] bg-[#f59e0b] font-bold text-[#0e1013] hover:bg-[#d97706]"
+                    >
+                        {commercialForm.processing && <Spinner />}
+                        Guardar meta mensual
                     </Button>
                 </form>
             </div>

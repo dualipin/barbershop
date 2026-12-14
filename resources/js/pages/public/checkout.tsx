@@ -196,7 +196,8 @@ export default function CheckoutPage({
                         Volver a la tienda
                     </Link>
                     <span className="font-mono text-xs text-[#9ba3af]">
-                        Apartado vigente por {storeConfig.unpaid_order_expiry_hours}h
+                        Apartado vigente por{' '}
+                        {storeConfig.unpaid_order_expiry_hours}h
                     </span>
                 </div>
 
@@ -366,7 +367,8 @@ export default function CheckoutPage({
                                             Pagar al recoger o recibir
                                         </p>
                                         <p className="mt-0.5 text-xs text-[#9ba3af]">
-                                            Efectivo o transferencia al entregar.
+                                            Efectivo o transferencia al
+                                            entregar.
                                         </p>
                                     </button>
 
@@ -385,7 +387,8 @@ export default function CheckoutPage({
                                             Transferencia por adelantado
                                         </p>
                                         <p className="mt-0.5 text-xs text-[#9ba3af]">
-                                            Adjunta tu comprobante para agilizar.
+                                            Adjunta tu comprobante para
+                                            agilizar.
                                         </p>
                                     </button>
                                 </div>
@@ -417,7 +420,9 @@ export default function CheckoutPage({
 
                                             {storeConfig.bank_qr_path ? (
                                                 <img
-                                                    src={storeConfig.bank_qr_path}
+                                                    src={
+                                                        storeConfig.bank_qr_path
+                                                    }
                                                     alt="QR transferencia"
                                                     className="h-24 w-24 rounded-[2px] border border-[#262a34] bg-white object-contain p-1"
                                                 />
@@ -429,7 +434,9 @@ export default function CheckoutPage({
                                         <div>
                                             <label className="mb-1 flex items-center gap-1.5 text-xs font-medium text-[#e2e4e9]">
                                                 <Upload className="h-3.5 w-3.5 text-[#f59e0b]" />
-                                                Comprobante de transferencia (opcional ahora, puedes subirlo después)
+                                                Comprobante de transferencia
+                                                (opcional ahora, puedes subirlo
+                                                después)
                                             </label>
                                             <input
                                                 type="file"

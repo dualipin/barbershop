@@ -162,8 +162,9 @@ export default function BarberEarnings({
                                             </span>
                                         </p>
                                         <p className="font-mono text-[10px] text-[#9ba3af]">
-                                            Com: ${s.commissions_total.toFixed(2)}{' '}
-                                            · Prop: ${s.tips_total.toFixed(2)} ·
+                                            Com: $
+                                            {s.commissions_total.toFixed(2)} ·
+                                            Prop: ${s.tips_total.toFixed(2)} ·
                                             Adel: -$
                                             {s.advances_deducted.toFixed(2)}
                                         </p>
@@ -275,7 +276,8 @@ export default function BarberEarnings({
                                             +${svc.commission_amount.toFixed(2)}
                                         </p>
                                         <p className="font-mono text-[10px] text-[#717b8f]">
-                                            Cobrado: ${svc.line_total.toFixed(2)}
+                                            Cobrado: $
+                                            {svc.line_total.toFixed(2)}
                                         </p>
                                     </div>
                                 </div>

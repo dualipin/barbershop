@@ -744,7 +744,8 @@ export default function QuickChargeCard({
                             { label: '+$20', val: 20 },
                             { label: '+$50', val: 50 },
                         ].map((t) => {
-                            const active = !showCustomTip && tipAmount === t.val;
+                            const active =
+                                !showCustomTip && tipAmount === t.val;
                             return (
                                 <button
                                     key={t.label}

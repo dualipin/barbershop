@@ -94,7 +94,8 @@ export default function PublicBarberProfile({ barber }: Props) {
                                 {barber.avg_rating !== null && (
                                     <p className="mt-1 flex items-center gap-1.5 font-mono text-xs text-[#e2e4e9]">
                                         <Star className="h-3.5 w-3.5 fill-[#f59e0b] text-[#f59e0b]" />
-                                        {barber.avg_rating} ({barber.reviews_count}{' '}
+                                        {barber.avg_rating} (
+                                        {barber.reviews_count}{' '}
                                         {barber.reviews_count === 1
                                             ? 'reseña'
                                             : 'reseñas'}

@@ -195,7 +195,8 @@ export default function ClientProfile({ profile, reviews = [] }: Props) {
                                 >
                                     <div className="flex items-center justify-between text-xs">
                                         <span className="font-semibold text-[#f9fafb]">
-                                            {rev.service_name} · {rev.barber_name}
+                                            {rev.service_name} ·{' '}
+                                            {rev.barber_name}
                                         </span>
                                         <span className="font-mono text-[#717b8f]">
                                             {rev.created_at}

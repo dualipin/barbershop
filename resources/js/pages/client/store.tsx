@@ -133,7 +133,8 @@ export default function ClientStore({
                             Tienda Barbería Jadhi
                         </h1>
                         <p className="text-xs text-[#9ba3af]">
-                            Productos disponibles para recoger en local o envío a domicilio.
+                            Productos disponibles para recoger en local o envío
+                            a domicilio.
                         </p>
                     </div>
 
@@ -250,12 +251,15 @@ export default function ClientStore({
                                                     ${product.price.toFixed(2)}
                                                 </span>
                                                 <span className="font-mono text-xs text-[#9ba3af]">
-                                                    Disp: {product.available_stock}
+                                                    Disp:{' '}
+                                                    {product.available_stock}
                                                 </span>
                                             </div>
                                             <button
                                                 type="button"
-                                                onClick={() => handleAdd(product)}
+                                                onClick={() =>
+                                                    handleAdd(product)
+                                                }
                                                 className="w-full rounded-[2px] bg-[#f59e0b] px-3 py-2 text-xs font-bold text-[#0e1013] hover:bg-[#d97706]"
                                             >
                                                 Agregar al carrito
@@ -299,7 +303,8 @@ export default function ClientStore({
                                             {order.expires_at &&
                                                 order.status === 'pending' && (
                                                     <p className="text-[11px] text-amber-300">
-                                                        Vence: {order.expires_at}
+                                                        Vence:{' '}
+                                                        {order.expires_at}
                                                     </p>
                                                 )}
                                             {order.cancellation_reason && (
@@ -377,7 +382,9 @@ export default function ClientStore({
                                                     className="inline-flex items-center gap-1.5 rounded-[2px] border border-emerald-500/40 bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-emerald-300"
                                                 >
                                                     <MessageCircle className="h-3.5 w-3.5" />
-                                                    Pedido pagado · Gestionar cancelación con administrador
+                                                    Pedido pagado · Gestionar
+                                                    cancelación con
+                                                    administrador
                                                 </a>
                                             )
                                         )}

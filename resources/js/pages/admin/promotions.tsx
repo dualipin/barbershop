@@ -1,12 +1,5 @@
 import { Head, router } from '@inertiajs/react';
-import {
-    Edit2,
-    Percent,
-    Plus,
-    Power,
-    Trash2,
-    X,
-} from 'lucide-react';
+import { Edit2, Percent, Plus, Power, Trash2, X } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 
 type PromotionItem = {
@@ -102,11 +95,13 @@ export default function AdminPromotions({
         setShowModal(true);
     };
 
-    const toggleId = (list: number[], id: number, setter: (v: number[]) => void) => {
+    const toggleId = (
+        list: number[],
+        id: number,
+        setter: (v: number[]) => void,
+    ) => {
         setter(
-            list.includes(id)
-                ? list.filter((i) => i !== id)
-                : [...list, id],
+            list.includes(id) ? list.filter((i) => i !== id) : [...list, id],
         );
     };
 
@@ -159,7 +154,9 @@ export default function AdminPromotions({
                             Promociones y cupones
                         </h1>
                         <p className="text-sm text-[#9ba3af]">
-                            Visibles únicamente en la página pública y sesión del cliente. Se aplican automáticamente o por cupón en cobro rápido.
+                            Visibles únicamente en la página pública y sesión
+                            del cliente. Se aplican automáticamente o por cupón
+                            en cobro rápido.
                         </p>
                     </div>
                     <button

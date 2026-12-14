@@ -33,7 +33,8 @@ export default function BarberReviews({
                             Mis reseñas
                         </h1>
                         <p className="text-xs text-[#9ba3af]">
-                            Consulta de calificaciones y comentarios de tus clientes.
+                            Consulta de calificaciones y comentarios de tus
+                            clientes.
                         </p>
                     </div>
                     <div className="text-right">

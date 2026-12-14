@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\UserRole;
+use App\Notifications\StaffPasswordResetNotification;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -92,6 +93,11 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     public function hasCompletedProfile(): bool
     {
         return $this->profile_completed_at !== null;
+    }
+
+    public function sendPasswordResetNotification(mixed $token): void
+    {
+        $this->notify(new StaffPasswordResetNotification((string) $token));
     }
 
     /**

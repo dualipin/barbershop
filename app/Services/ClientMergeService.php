@@ -5,12 +5,14 @@ namespace App\Services;
 use App\Models\Client;
 use App\Models\ClientGuest;
 use App\Models\User;
+use DomainException;
 use Illuminate\Support\Facades\DB;
 
 class ClientMergeService
 {
     public function __construct(
         private readonly AuditLogService $auditLog,
+        private readonly NoShowPolicyService $noShowPolicy,
     ) {}
 
     public function normalizePhone(string $phone): string
@@ -121,6 +123,114 @@ class ClientMergeService
             );
 
             return ['client' => $client, 'merged' => false];
+        });
+    }
+
+    public function mergeClients(Client $source, Client $target, User $actor): Client
+    {
+        if ($source->id === $target->id) {
+            throw new DomainException('No se puede fusionar un perfil consigo mismo.');
+        }
+
+        if ($source->merged_into_client_id !== null || $target->merged_into_client_id !== null) {
+            throw new DomainException('Uno de los perfiles ya fue fusionado anteriormente.');
+        }
+
+        return DB::transaction(function () use ($source, $target, $actor): Client {
+            /** @var Client $lockedSource */
+            $lockedSource = Client::query()->with('guests')->lockForUpdate()->findOrFail($source->id);
+            /** @var Client $lockedTarget */
+            $lockedTarget = Client::query()->with('guests')->lockForUpdate()->findOrFail($target->id);
+
+            $transferredCounts = [
+                'appointments' => $lockedSource->appointments()->count(),
+                'orders' => $lockedSource->orders()->count(),
+                'sales' => $lockedSource->sales()->count(),
+                'reviews' => $lockedSource->reviews()->count(),
+                'guests' => $lockedSource->guests->count(),
+            ];
+
+            $oldTargetSnapshot = [
+                'id' => $lockedTarget->id,
+                'name' => $lockedTarget->name,
+                'phone' => $lockedTarget->phone,
+                'email' => $lockedTarget->email,
+                'user_id' => $lockedTarget->user_id,
+                'is_provisional' => $lockedTarget->is_provisional,
+                'booking_suspended_at' => $lockedTarget->booking_suspended_at?->toISOString(),
+            ];
+
+            $lockedSource->appointments()->update(['client_id' => $lockedTarget->id]);
+            $lockedSource->orders()->update(['client_id' => $lockedTarget->id]);
+            $lockedSource->sales()->update(['client_id' => $lockedTarget->id]);
+            $lockedSource->reviews()->update(['client_id' => $lockedTarget->id]);
+
+            $existingGuestNames = $lockedTarget->guests->pluck('name')->all();
+            foreach ($lockedSource->guests as $guest) {
+                if (! in_array($guest->name, $existingGuestNames, true)) {
+                    ClientGuest::create([
+                        'client_id' => $lockedTarget->id,
+                        'name' => $guest->name,
+                    ]);
+                    $existingGuestNames[] = $guest->name;
+                }
+            }
+
+            $mergedNotes = trim(collect([$lockedTarget->notes, $lockedSource->notes])->filter()->unique()->implode("\n"));
+
+            $targetUpdates = [
+                'phone' => $lockedTarget->phone ?: $lockedSource->phone,
+                'email' => $lockedTarget->email ?: $lockedSource->email,
+                'notes' => $mergedNotes !== '' ? $mergedNotes : null,
+            ];
+
+            if ($lockedTarget->user_id === null && $lockedSource->user_id !== null) {
+                $targetUpdates['user_id'] = $lockedSource->user_id;
+                $targetUpdates['is_provisional'] = false;
+            } elseif ($lockedTarget->user_id !== null) {
+                $targetUpdates['is_provisional'] = false;
+            }
+
+            if ($lockedSource->booking_suspended_at !== null && $lockedTarget->booking_suspended_at === null) {
+                $targetUpdates['booking_suspended_at'] = $lockedSource->booking_suspended_at;
+                $targetUpdates['booking_suspended_reason'] = $lockedSource->booking_suspended_reason;
+            }
+
+            $lockedTarget->update($targetUpdates);
+
+            $lockedSource->update([
+                'merged_into_client_id' => $lockedTarget->id,
+                'user_id' => null,
+            ]);
+            $lockedSource->delete();
+
+            $freshTarget = $lockedTarget->fresh();
+            $this->noShowPolicy->evaluateSuspension($freshTarget, $actor);
+            $freshTarget = $freshTarget->fresh();
+
+            $this->auditLog->record(
+                action: 'client.merged',
+                description: "Se fusionó el cliente #{$lockedSource->id} ({$lockedSource->name}) en #{$freshTarget->id} ({$freshTarget->name}).",
+                auditable: $freshTarget,
+                oldValues: [
+                    'source_client_id' => $lockedSource->id,
+                    'source_name' => $lockedSource->name,
+                    'target_before' => $oldTargetSnapshot,
+                    'transferred' => $transferredCounts,
+                ],
+                newValues: [
+                    'target_client_id' => $freshTarget->id,
+                    'name' => $freshTarget->name,
+                    'phone' => $freshTarget->phone,
+                    'email' => $freshTarget->email,
+                    'user_id' => $freshTarget->user_id,
+                    'is_provisional' => $freshTarget->is_provisional,
+                    'booking_suspended_at' => $freshTarget->booking_suspended_at?->toISOString(),
+                ],
+                actor: $actor,
+            );
+
+            return $freshTarget;
         });
     }
 }

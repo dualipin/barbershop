@@ -6,13 +6,14 @@ use App\Models\Appointment;
 use App\Services\CalendarLinkService;
 use App\Services\SettingsService;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Attachment;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 
-class AppointmentBookedMail extends Mailable
+class AppointmentBookedMail extends Mailable implements ShouldQueue
 {
     use Queueable, SerializesModels;
 

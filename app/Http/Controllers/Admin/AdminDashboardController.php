@@ -23,6 +23,7 @@ use App\Models\Sale;
 use App\Models\SaleItem;
 use App\Models\ScheduleBlock;
 use App\Models\Service;
+use App\Services\AnalyticsService;
 use App\Services\CashRegisterService;
 use App\Services\SettingsService;
 use Illuminate\Http\Request;
@@ -34,10 +35,15 @@ class AdminDashboardController extends Controller
     public function __construct(
         private readonly SettingsService $settings,
         private readonly CashRegisterService $cashService,
+        private readonly AnalyticsService $analytics,
     ) {}
 
     public function index(Request $request): Response
     {
+        $activeTab = $request->query('tab') === 'rendimiento' ? 'rendimiento' : 'hoy';
+        $performancePeriod = in_array($request->query('period'), ['day', 'week', 'month'], true)
+            ? (string) $request->query('period')
+            : 'month';
         $completedSteps = $this->settings->get('onboarding.completed_steps', []);
         $skippedSteps = $this->settings->get('onboarding.skipped_steps', []);
         $today = now()->toDateString();
@@ -186,6 +192,9 @@ class AdminDashboardController extends Controller
             ->values();
 
         return Inertia::render('admin/dashboard', [
+            'activeTab' => $activeTab,
+            'performancePeriod' => $performancePeriod,
+            'performance' => $this->analytics->getPerformanceSummary($performancePeriod),
             'onboarding' => [
                 'completed' => (bool) $this->settings->get('onboarding.completed', false),
                 'completedSteps' => is_array($completedSteps) ? $completedSteps : [],

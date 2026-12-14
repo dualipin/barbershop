@@ -16,15 +16,18 @@ use App\Models\Service;
 use App\Services\AppointmentBookingService;
 use App\Services\AuditLogService;
 use App\Services\NoShowPolicyService;
+use App\Services\ReportExportService;
 use App\Services\ReviewService;
 use App\Services\SaleService;
 use Carbon\CarbonImmutable;
 use DomainException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AgendaController extends Controller
 {
@@ -34,6 +37,7 @@ class AgendaController extends Controller
         private readonly AuditLogService $auditLog,
         private readonly SaleService $saleService,
         private readonly ReviewService $reviewService,
+        private readonly ReportExportService $exporter,
     ) {}
 
     public function index(Request $request): Response
@@ -393,5 +397,80 @@ class AgendaController extends Controller
         );
 
         return back()->with('success', 'Bloqueo eliminado.');
+    }
+
+    public function export(Request $request, string $format): HttpResponse|StreamedResponse
+    {
+        abort_unless(in_array($format, ['pdf', 'xlsx'], true), 404);
+
+        $view = in_array($request->query('view'), ['day', 'week', 'month', 'list'], true)
+            ? (string) $request->query('view')
+            : 'day';
+        $dateParam = is_string($request->query('date')) && $request->query('date') !== ''
+            ? (string) $request->query('date')
+            : CarbonImmutable::now()->toDateString();
+        $selectedDate = CarbonImmutable::parse($dateParam)->startOfDay();
+        $fromParam = is_string($request->query('from')) && $request->query('from') !== ''
+            ? CarbonImmutable::parse((string) $request->query('from'))->startOfDay()
+            : null;
+        $toParam = is_string($request->query('to')) && $request->query('to') !== ''
+            ? CarbonImmutable::parse((string) $request->query('to'))->endOfDay()
+            : null;
+
+        [$rangeStart, $rangeEnd] = match ($view) {
+            'week' => [$selectedDate->startOfWeek(), $selectedDate->endOfWeek()],
+            'month' => [$selectedDate->startOfMonth(), $selectedDate->endOfMonth()],
+            'list' => [
+                $fromParam ?? $selectedDate->startOfDay(),
+                $toParam ?? $selectedDate->addDays(14)->endOfDay(),
+            ],
+            default => [$selectedDate->startOfDay(), $selectedDate->endOfDay()],
+        };
+
+        $barberFilter = $request->integer('barber_id') ?: null;
+        $serviceFilter = $request->integer('service_id') ?: null;
+        $statusFilter = is_string($request->query('status')) ? $request->query('status') : 'all';
+
+        $appointments = Appointment::query()
+            ->whereBetween('starts_at', [$rangeStart, $rangeEnd])
+            ->when($barberFilter !== null, fn ($q) => $q->where('barber_id', $barberFilter))
+            ->when($serviceFilter !== null, fn ($q) => $q->where('service_id', $serviceFilter))
+            ->when($statusFilter !== 'all' && $statusFilter !== '', fn ($q) => $q->where('status', $statusFilter))
+            ->with(['client:id,name', 'barber.user:id,name', 'service:id,name'])
+            ->orderBy('starts_at')
+            ->get();
+
+        $columns = ['Fecha', 'Hora', 'Cliente', 'Barbero', 'Servicio', 'Estado', 'Precio'];
+        $rows = $appointments->map(static fn (Appointment $a): array => [
+            $a->starts_at->format('d/m/Y'),
+            $a->starts_at->format('H:i'),
+            $a->attendeeDisplayForBarber(),
+            $a->barber->user->name ?? 'Barbero',
+            $a->service->name ?? 'Servicio',
+            $a->status->label(),
+            round((float) $a->quoted_price, 2),
+        ])->values()->all();
+
+        $this->auditLog->record(
+            action: 'agenda.exported',
+            description: "Exportó agenda ({$format}) del {$rangeStart->format('d/m/Y')} al {$rangeEnd->format('d/m/Y')}.",
+            newValues: ['format' => $format, 'count' => count($rows)],
+            actor: $request->user(),
+        );
+
+        $filtersSummary = ["Rango: {$rangeStart->format('d/m/Y')} - {$rangeEnd->format('d/m/Y')}"];
+        if ($format === 'xlsx') {
+            return $this->exporter->exportTableExcel('Agenda', 'agenda-'.now()->format('Ymd-His').'.xlsx', $columns, $rows, [6]);
+        }
+
+        $pdfRows = array_map(static function (array $r): array {
+            $r[6] = '$'.number_format((float) $r[6], 2);
+
+            return $r;
+        }, $rows);
+
+        return $this->exporter->exportTablePdf('Agenda de citas', 'agenda-'.now()->format('Ymd-His').'.pdf', $filtersSummary, $columns, $pdfRows, [
+            'Total citas' => (string) count($rows),
+        ]);
     }
 }

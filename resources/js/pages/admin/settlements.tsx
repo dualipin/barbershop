@@ -199,6 +199,18 @@ export default function AdminSettlements({
                             }
                             className="rounded-[2px] border border-[#262a34] bg-[#14171d] px-3 py-1.5 font-mono text-xs text-[#f9fafb]"
                         />
+                        <a
+                            href={`/admin/liquidacion/exportar/pdf?period=${period}&date=${selectedDate}`}
+                            className="rounded-[2px] border border-[#3d4452] bg-[#1a1e26] px-3 py-1.5 text-xs font-semibold text-[#e2e4e9] hover:border-[#f59e0b]"
+                        >
+                            Exportar PDF
+                        </a>
+                        <a
+                            href={`/admin/liquidacion/exportar/xlsx?period=${period}&date=${selectedDate}`}
+                            className="rounded-[2px] border border-[#3d4452] bg-[#1a1e26] px-3 py-1.5 text-xs font-semibold text-[#e2e4e9] hover:border-[#f59e0b]"
+                        >
+                            Exportar Excel
+                        </a>
                         <button
                             type="button"
                             onClick={() => setShowHistory((v) => !v)}

@@ -62,13 +62,17 @@ export default function BarberPortfolio({ photos, services }: Props) {
                         Mis trabajos (portafolio)
                     </h1>
                     <p className="text-xs text-[#9ba3af]">
-                        Sube fotos de tus cortes vinculadas a un servicio que realizas. Se publican de inmediato en la galería pública.
+                        Sube fotos de tus cortes vinculadas a un servicio que
+                        realizas. Se publican de inmediato en la galería
+                        pública.
                     </p>
                 </div>
 
                 {services.length === 0 ? (
                     <div className="rounded-[4px] border border-[#262a34] bg-[#14171d] p-5 text-xs text-[#9ba3af]">
-                        Aún no tienes servicios asignados en tu perfil. Agrega servicios en "Mi perfil y horario" para publicar trabajos.
+                        Aún no tienes servicios asignados en tu perfil. Agrega
+                        servicios en "Mi perfil y horario" para publicar
+                        trabajos.
                     </div>
                 ) : (
                     <form

@@ -193,7 +193,8 @@ export default function AdminInventory({ initialTab, products }: Props) {
                             Inventario y productos
                         </h1>
                         <p className="text-sm text-[#9ba3af]">
-                            Productos a la venta en tienda e insumos internos de trabajo.
+                            Productos a la venta en tienda e insumos internos de
+                            trabajo.
                         </p>
                     </div>
 
@@ -288,7 +289,8 @@ export default function AdminInventory({ initialTab, products }: Props) {
                                             </div>
 
                                             <p className="text-xs text-[#9ba3af]">
-                                                {item.category || 'Sin categoría'}
+                                                {item.category ||
+                                                    'Sin categoría'}
                                                 {item.supplier_name &&
                                                     ` · Prov: ${item.supplier_name}`}
                                             </p>

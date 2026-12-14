@@ -57,9 +57,9 @@ export default function AdminWalkIn({
     const [selectedBarberId, setSelectedBarberId] = useState<number>(
         barbers[0]?.id ?? 0,
     );
-    const [clientMode, setClientMode] = useState<'walk_in' | 'existing' | 'new'>(
-        'walk_in',
-    );
+    const [clientMode, setClientMode] = useState<
+        'walk_in' | 'existing' | 'new'
+    >('walk_in');
     const [clientSearch, setClientSearch] = useState('');
     const [selectedClientId, setSelectedClientId] = useState<number | null>(
         null,
@@ -139,8 +139,8 @@ export default function AdminWalkIn({
                             Servicio sin cita (Mostrador)
                         </h1>
                         <p className="text-sm text-[#9ba3af]">
-                            Captura rápida con tarifa sin cita automática y cobro
-                            inmediato.
+                            Captura rápida con tarifa sin cita automática y
+                            cobro inmediato.
                         </p>
                     </div>
                     <button

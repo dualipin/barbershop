@@ -134,9 +134,7 @@ export default function Welcome({
 
     const navLinks = [
         { label: 'Inicio', href: '#inicio' },
-        ...(gallery.length > 0
-            ? [{ label: 'Galería', href: '#galeria' }]
-            : []),
+        ...(gallery.length > 0 ? [{ label: 'Galería', href: '#galeria' }] : []),
         ...(barbers.length > 0
             ? [{ label: 'Nuestros barberos', href: '#barberos' }]
             : []),
@@ -459,7 +457,10 @@ export default function Welcome({
 
             {/* Nuestros barberos (oculta si vacía) */}
             {barbers.length > 0 && (
-                <section id="barberos" className="border-b border-[#262a34] py-14">
+                <section
+                    id="barberos"
+                    className="border-b border-[#262a34] py-14"
+                >
                     <div className="mx-auto max-w-6xl space-y-6 px-4 sm:px-6">
                         <div>
                             <p className="font-mono text-xs tracking-widest text-[#f59e0b] uppercase">
@@ -515,7 +516,12 @@ export default function Welcome({
 
                                         {barber.absence_info?.is_absent && (
                                             <div className="rounded-[2px] border border-[#f59e0b]/40 bg-[#f59e0b]/10 p-2.5 text-xs text-[#f59e0b]">
-                                                <p>{barber.absence_info.message}</p>
+                                                <p>
+                                                    {
+                                                        barber.absence_info
+                                                            .message
+                                                    }
+                                                </p>
                                                 {barber.absence_info
                                                     .suggested_barbers.length >
                                                     0 && (
@@ -690,7 +696,8 @@ export default function Welcome({
                                                 </span>
                                             )}
                                             <span className="font-mono text-[#717b8f]">
-                                                Válida hasta {promo.ends_at_label}
+                                                Válida hasta{' '}
+                                                {promo.ends_at_label}
                                             </span>
                                         </div>
                                     </div>

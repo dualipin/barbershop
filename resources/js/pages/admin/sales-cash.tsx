@@ -254,7 +254,10 @@ export default function AdminSalesCash({
         e.preventDefault();
         if (!payingSale) return;
         const payments = [];
-        if (Number(payCash) > 0 || (Number(payCash) === 0 && Number(payTransfer) === 0)) {
+        if (
+            Number(payCash) > 0 ||
+            (Number(payCash) === 0 && Number(payTransfer) === 0)
+        ) {
             payments.push({ method: 'cash', amount: Number(payCash || 0) });
         }
         if (Number(payTransfer) > 0) {
@@ -267,9 +270,13 @@ export default function AdminSalesCash({
             payingSale.status === 'pending_discount_approval'
                 ? `/admin/cobros/${payingSale.id}/aprobar-descuento`
                 : `/admin/cobros/${payingSale.id}/cobrar`;
-        router.post(endpoint, { payments }, {
-            onSuccess: () => setPayingSale(null),
-        });
+        router.post(
+            endpoint,
+            { payments },
+            {
+                onSuccess: () => setPayingSale(null),
+            },
+        );
     };
 
     return (
@@ -432,7 +439,9 @@ export default function AdminSalesCash({
                                     <table className="w-full text-left text-xs">
                                         <thead>
                                             <tr className="border-b border-[#262a34] text-[#9ba3af]">
-                                                <th className="py-2">Barbero</th>
+                                                <th className="py-2">
+                                                    Barbero
+                                                </th>
                                                 <th className="py-2">
                                                     Servicios
                                                 </th>
@@ -1350,10 +1359,7 @@ export default function AdminSalesCash({
                         </p>
                         <div className="space-y-1 border-y border-[#262a34] py-2">
                             {receiptSale.items.map((item, idx) => (
-                                <div
-                                    key={idx}
-                                    className="flex justify-between"
-                                >
+                                <div key={idx} className="flex justify-between">
                                     <span>
                                         {item.quantity}x {item.name}
                                     </span>
@@ -1372,7 +1378,8 @@ export default function AdminSalesCash({
                                 <div className="flex justify-between text-amber-300">
                                     <span>Descuento</span>
                                     <span>
-                                        -${receiptSale.discount_total.toFixed(2)}
+                                        -$
+                                        {receiptSale.discount_total.toFixed(2)}
                                     </span>
                                 </div>
                             )}

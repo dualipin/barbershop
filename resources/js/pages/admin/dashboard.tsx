@@ -1,12 +1,14 @@
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
 import {
     Activity,
     AlertTriangle,
     ArrowRight,
+    BarChart3,
     Calendar,
     CalendarOff,
     CheckCircle2,
     CreditCard,
+    Crown,
     FileText,
     MailWarning,
     Package,
@@ -16,13 +18,62 @@ import {
     ShoppingBag,
     Sparkles,
     Star,
+    TrendingDown,
+    TrendingUp,
     Unlock,
     Users,
+    Wallet,
     X,
 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 
+type PerformanceSummary = {
+    period: 'day' | 'week' | 'month';
+    period_label: string;
+    date_from: string;
+    date_to: string;
+    revenue: {
+        current: number;
+        previous: number;
+        delta_percent: number | null;
+    };
+    monthly_goal: {
+        goal_amount: number;
+        month_revenue: number;
+        progress_percent: number;
+        bar_percent: number;
+    };
+    clients_breakdown: {
+        new_clients: number;
+        returning_clients: number;
+        total_unique: number;
+        new_percent: number;
+        returning_percent: number;
+    };
+    top_services: Array<{
+        service_id: number;
+        name: string;
+        count: number;
+        revenue: number;
+    }>;
+    barber_performance: Array<{
+        barber_id: number;
+        name: string;
+        services_count: number;
+        revenue: number;
+        tips_total: number;
+        is_top_earner: boolean;
+    }>;
+    pending_settlements: {
+        barbers_pending_count: number;
+        total_pending_amount: number;
+    };
+};
+
 type Props = {
+    activeTab?: 'hoy' | 'rendimiento';
+    performancePeriod?: 'day' | 'week' | 'month';
+    performance: PerformanceSummary;
     onboarding: {
         completed: boolean;
         completedSteps: number[];
@@ -115,13 +166,27 @@ type Props = {
 };
 
 export default function AdminDashboard({
+    activeTab: initialTab = 'hoy',
+    performancePeriod = 'month',
+    performance,
     onboarding,
     cashRegister,
     todayCashSummary,
     stats,
 }: Props) {
-    const [activeTab, setActiveTab] = useState<'hoy' | 'rendimiento'>('hoy');
+    const [activeTab, setActiveTab] = useState<'hoy' | 'rendimiento'>(
+        initialTab,
+    );
     const [showOpenCashModal, setShowOpenCashModal] = useState(false);
+
+    const switchPeriod = (period: 'day' | 'week' | 'month') => {
+        setActiveTab('rendimiento');
+        router.get(
+            '/admin',
+            { tab: 'rendimiento', period },
+            { preserveState: true, preserveScroll: true },
+        );
+    };
     const openCashForm = useForm({
         opening_balance: '500',
         notes: '',
@@ -207,8 +272,9 @@ export default function AdminDashboard({
                                         Abre la caja para iniciar la jornada
                                     </h2>
                                     <p className="text-xs text-[#9ba3af]">
-                                        Si los barberos ya registraron cobros hoy,
-                                        se integrarán automáticamente al abrir.
+                                        Si los barberos ya registraron cobros
+                                        hoy, se integrarán automáticamente al
+                                        abrir.
                                     </p>
                                 </div>
                                 <button
@@ -324,7 +390,10 @@ export default function AdminDashboard({
                                     <CheckCircle2 className="h-4 w-4 text-[#f59e0b]" />
                                 </div>
                                 <p className="mt-2 font-mono text-sm font-bold text-[#f9fafb] tabular-nums">
-                                    -${todayCashSummary.expenses_total.toFixed(2)}{' '}
+                                    -$
+                                    {todayCashSummary.expenses_total.toFixed(
+                                        2,
+                                    )}{' '}
                                     / +${todayCashSummary.tips_total.toFixed(2)}
                                 </p>
                             </div>
@@ -446,7 +515,8 @@ export default function AdminDashboard({
                                                 <div>
                                                     <span className="flex items-center gap-2 font-semibold text-[#f9fafb]">
                                                         <Package className="h-4 w-4 text-[#f59e0b]" />
-                                                        Stock bajo en inventario:
+                                                        Stock bajo en
+                                                        inventario:
                                                     </span>
                                                     <p className="mt-0.5 text-[#9ba3af]">
                                                         {stats.lowStockProducts
@@ -467,16 +537,19 @@ export default function AdminDashboard({
                                         )}
 
                                     {((stats.pendingWebOrdersCount ?? 0) > 0 ||
-                                        (stats.pendingReceiptsCount ?? 0) > 0) && (
+                                        (stats.pendingReceiptsCount ?? 0) >
+                                            0) && (
                                         <div className="flex items-center justify-between rounded-[2px] border border-[#262a34] bg-[#14171d] px-3.5 py-2.5 text-xs">
                                             <span className="flex items-center gap-2">
                                                 <ShoppingBag className="h-4 w-4 text-[#f59e0b]" />
                                                 <span>
                                                     <strong>
-                                                        {stats.pendingWebOrdersCount ?? 0}
+                                                        {stats.pendingWebOrdersCount ??
+                                                            0}
                                                     </strong>{' '}
                                                     pedido(s) web pendientes
-                                                    {(stats.pendingReceiptsCount ?? 0) > 0 &&
+                                                    {(stats.pendingReceiptsCount ??
+                                                        0) > 0 &&
                                                         ` (${stats.pendingReceiptsCount} comprobante(s) por validar)`}
                                                 </span>
                                             </span>
@@ -690,7 +763,7 @@ export default function AdminDashboard({
                             <div className="space-y-3 rounded-[4px] border border-[#262a34] bg-[#14171d] p-5">
                                 <h3 className="flex items-center gap-2 font-display text-base font-bold text-[#f9fafb]">
                                     <Settings className="h-4 w-4 text-[#f59e0b]" />
-                                    Accesos rápidos de Fase 1
+                                    Accesos rápidos
                                 </h3>
                                 <div className="grid gap-2.5 sm:grid-cols-2">
                                     <Link
@@ -734,16 +807,424 @@ export default function AdminDashboard({
                         </div>
                     </div>
                 ) : (
-                    <div className="space-y-2 rounded-[4px] border border-[#262a34] bg-[#14171d] p-8 text-center">
-                        <Activity className="mx-auto h-8 w-8 text-[#f59e0b]" />
-                        <h2 className="font-display text-lg font-bold text-[#f9fafb]">
-                            Pestaña Rendimiento — Fase 5
-                        </h2>
-                        <p className="mx-auto max-w-md text-sm text-[#9ba3af]">
-                            Las métricas históricas, comparativas por periodo,
-                            meta mensual y gráficas de rendimiento por barbero
-                            se habilitarán en la Fase 5.
-                        </p>
+                    <div className="space-y-6">
+                        {/* Period selector & Full Report CTA */}
+                        <div className="flex flex-col gap-3 rounded-[4px] border border-[#262a34] bg-[#14171d] p-4 sm:flex-row sm:items-center sm:justify-between">
+                            <div className="flex flex-wrap items-center gap-2">
+                                <span className="font-mono text-[11px] font-semibold tracking-wider text-[#9ba3af] uppercase">
+                                    Periodo:
+                                </span>
+                                {(
+                                    [
+                                        { key: 'day', label: 'Día' },
+                                        { key: 'week', label: 'Semana' },
+                                        { key: 'month', label: 'Mes' },
+                                    ] as const
+                                ).map((opt) => (
+                                    <button
+                                        key={opt.key}
+                                        type="button"
+                                        onClick={() => switchPeriod(opt.key)}
+                                        className={`rounded-[2px] border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                                            performancePeriod === opt.key
+                                                ? 'border-[#f59e0b] bg-[#f59e0b] text-[#0e1013]'
+                                                : 'border-[#262a34] bg-[#0e1013] text-[#9ba3af] hover:text-[#f9fafb]'
+                                        }`}
+                                    >
+                                        {opt.label}
+                                    </button>
+                                ))}
+                                <span className="ml-1 font-mono text-xs text-[#717b8f]">
+                                    {performance.period_label}
+                                </span>
+                            </div>
+
+                            <Link
+                                href={`/admin/reportes?period=${performance.period}&from=${performance.date_from}&to=${performance.date_to}`}
+                                className="inline-flex items-center gap-2 rounded-[2px] bg-[#f59e0b] px-4 py-2 text-xs font-bold text-[#0e1013] hover:bg-[#d97706]"
+                            >
+                                <BarChart3 className="h-4 w-4" />
+                                Ver reporte completo
+                            </Link>
+                        </div>
+
+                        {/* Top KPIs: Revenue + Monthly Goal + Clients + Pending Settlements */}
+                        <div className="grid gap-4 lg:grid-cols-3">
+                            {/* Revenue & Monthly Goal */}
+                            <div className="space-y-4 rounded-[4px] border border-[#262a34] bg-[#14171d] p-5">
+                                <Link
+                                    href={`/admin/ventas?from=${performance.date_from}&to=${performance.date_to}`}
+                                    className="group block"
+                                >
+                                    <div className="flex items-center justify-between text-[#9ba3af]">
+                                        <span className="text-xs font-medium">
+                                            Ingresos totales del periodo
+                                        </span>
+                                        <CreditCard className="h-4 w-4 text-[#f59e0b]" />
+                                    </div>
+                                    <div className="mt-2 flex items-baseline justify-between gap-2">
+                                        <p className="font-mono text-3xl font-bold text-emerald-400 tabular-nums group-hover:underline">
+                                            $
+                                            {performance.revenue.current.toLocaleString(
+                                                'es-MX',
+                                                {
+                                                    minimumFractionDigits: 2,
+                                                    maximumFractionDigits: 2,
+                                                },
+                                            )}
+                                        </p>
+                                        {performance.revenue.delta_percent !==
+                                            null && (
+                                            <span
+                                                className={`inline-flex items-center gap-1 rounded-[2px] px-2 py-0.5 font-mono text-[11px] font-semibold ${
+                                                    performance.revenue
+                                                        .delta_percent >= 0
+                                                        ? 'bg-emerald-500/15 text-emerald-300'
+                                                        : 'bg-red-500/15 text-red-300'
+                                                }`}
+                                            >
+                                                {performance.revenue
+                                                    .delta_percent >= 0 ? (
+                                                    <TrendingUp className="h-3 w-3" />
+                                                ) : (
+                                                    <TrendingDown className="h-3 w-3" />
+                                                )}
+                                                {performance.revenue
+                                                    .delta_percent >= 0
+                                                    ? '+'
+                                                    : ''}
+                                                {
+                                                    performance.revenue
+                                                        .delta_percent
+                                                }
+                                                %
+                                            </span>
+                                        )}
+                                    </div>
+                                    <p className="mt-1 text-[11px] text-[#717b8f]">
+                                        Periodo anterior: $
+                                        {performance.revenue.previous.toFixed(
+                                            2,
+                                        )}
+                                    </p>
+                                </Link>
+
+                                <div className="border-t border-[#262a34] pt-3">
+                                    <div className="flex items-center justify-between text-xs">
+                                        <span className="text-[#9ba3af]">
+                                            Meta mensual
+                                        </span>
+                                        {performance.monthly_goal.goal_amount >
+                                        0 ? (
+                                            <span className="font-mono font-bold text-[#f59e0b] tabular-nums">
+                                                {
+                                                    performance.monthly_goal
+                                                        .progress_percent
+                                                }
+                                                % ($
+                                                {performance.monthly_goal.month_revenue.toFixed(
+                                                    0,
+                                                )}{' '}
+                                                / $
+                                                {performance.monthly_goal.goal_amount.toFixed(
+                                                    0,
+                                                )}
+                                                )
+                                            </span>
+                                        ) : (
+                                            <Link
+                                                href="/admin/configuracion"
+                                                className="text-[11px] font-semibold text-[#f59e0b] hover:underline"
+                                            >
+                                                Configurar meta
+                                            </Link>
+                                        )}
+                                    </div>
+                                    <div className="mt-2 h-2.5 w-full overflow-hidden rounded-[2px] border border-[#262a34] bg-[#0e1013]">
+                                        <div
+                                            className="h-full bg-[#f59e0b] transition-all"
+                                            style={{
+                                                width: `${performance.monthly_goal.bar_percent}%`,
+                                            }}
+                                        />
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* New vs Returning Clients */}
+                            <Link
+                                href="/admin/clientes"
+                                className="flex flex-col justify-between rounded-[4px] border border-[#262a34] bg-[#14171d] p-5 transition-colors hover:border-[#f59e0b]/60"
+                            >
+                                <div>
+                                    <div className="flex items-center justify-between text-[#9ba3af]">
+                                        <span className="text-xs font-medium">
+                                            Clientes nuevos vs. frecuentes
+                                        </span>
+                                        <Users className="h-4 w-4 text-[#f59e0b]" />
+                                    </div>
+                                    <p className="mt-2 font-mono text-2xl font-bold text-[#f9fafb] tabular-nums">
+                                        {
+                                            performance.clients_breakdown
+                                                .total_unique
+                                        }{' '}
+                                        <span className="text-xs font-normal text-[#9ba3af]">
+                                            clientes atendidos
+                                        </span>
+                                    </p>
+                                </div>
+
+                                <div className="mt-4 space-y-2.5">
+                                    <div className="flex h-3 w-full overflow-hidden rounded-[2px] border border-[#262a34] bg-[#0e1013]">
+                                        <div
+                                            className="bg-[#f59e0b]"
+                                            style={{
+                                                width: `${performance.clients_breakdown.new_percent}%`,
+                                            }}
+                                            title="Clientes nuevos"
+                                        />
+                                        <div
+                                            className="bg-emerald-500"
+                                            style={{
+                                                width: `${performance.clients_breakdown.returning_percent}%`,
+                                            }}
+                                            title="Clientes frecuentes"
+                                        />
+                                    </div>
+                                    <div className="flex items-center justify-between text-xs">
+                                        <span className="flex items-center gap-1.5 text-[#e2e4e9]">
+                                            <span className="h-2.5 w-2.5 rounded-[1px] bg-[#f59e0b]" />
+                                            Nuevos:{' '}
+                                            <strong className="font-mono">
+                                                {
+                                                    performance
+                                                        .clients_breakdown
+                                                        .new_clients
+                                                }
+                                            </strong>{' '}
+                                            (
+                                            {
+                                                performance.clients_breakdown
+                                                    .new_percent
+                                            }
+                                            %)
+                                        </span>
+                                        <span className="flex items-center gap-1.5 text-[#e2e4e9]">
+                                            <span className="h-2.5 w-2.5 rounded-[1px] bg-emerald-500" />
+                                            Frecuentes:{' '}
+                                            <strong className="font-mono">
+                                                {
+                                                    performance
+                                                        .clients_breakdown
+                                                        .returning_clients
+                                                }
+                                            </strong>{' '}
+                                            (
+                                            {
+                                                performance.clients_breakdown
+                                                    .returning_percent
+                                            }
+                                            %)
+                                        </span>
+                                    </div>
+                                </div>
+                            </Link>
+
+                            {/* Pending Settlements */}
+                            <Link
+                                href={`/admin/liquidacion?period=${performance.period}`}
+                                className="flex flex-col justify-between rounded-[4px] border border-[#262a34] bg-[#14171d] p-5 transition-colors hover:border-[#f59e0b]/60"
+                            >
+                                <div>
+                                    <div className="flex items-center justify-between text-[#9ba3af]">
+                                        <span className="text-xs font-medium">
+                                            Liquidaciones pendientes de pago
+                                        </span>
+                                        <Wallet className="h-4 w-4 text-[#f59e0b]" />
+                                    </div>
+                                    <p className="mt-2 font-mono text-3xl font-bold text-[#f59e0b] tabular-nums">
+                                        $
+                                        {performance.pending_settlements.total_pending_amount.toLocaleString(
+                                            'es-MX',
+                                            {
+                                                minimumFractionDigits: 2,
+                                                maximumFractionDigits: 2,
+                                            },
+                                        )}
+                                    </p>
+                                </div>
+
+                                <div className="mt-4 flex items-center justify-between border-t border-[#262a34] pt-3 text-xs">
+                                    <span className="text-[#9ba3af]">
+                                        {
+                                            performance.pending_settlements
+                                                .barbers_pending_count
+                                        }{' '}
+                                        barbero(s) con saldo pendiente
+                                    </span>
+                                    <span className="inline-flex items-center gap-1 font-semibold text-[#f59e0b]">
+                                        Ir a liquidación
+                                        <ArrowRight className="h-3.5 w-3.5" />
+                                    </span>
+                                </div>
+                            </Link>
+                        </div>
+
+                        {/* Top 5 Services & Barber Performance */}
+                        <div className="grid gap-6 lg:grid-cols-2">
+                            {/* Top 5 Services */}
+                            <div className="space-y-4 rounded-[4px] border border-[#262a34] bg-[#14171d] p-5">
+                                <div className="flex items-center justify-between">
+                                    <h3 className="flex items-center gap-2 font-display text-base font-bold text-[#f9fafb]">
+                                        <Scissors className="h-4 w-4 text-[#f59e0b]" />
+                                        Top 5 servicios más solicitados
+                                    </h3>
+                                    <Link
+                                        href="/admin/servicios"
+                                        className="text-xs text-[#f59e0b] hover:underline"
+                                    >
+                                        Ver servicios
+                                    </Link>
+                                </div>
+
+                                {performance.top_services.length === 0 ? (
+                                    <p className="py-6 text-center text-xs text-[#717b8f]">
+                                        Sin servicios registrados en este
+                                        periodo.
+                                    </p>
+                                ) : (
+                                    <div className="space-y-3">
+                                        {(() => {
+                                            const maxCount = Math.max(
+                                                ...performance.top_services.map(
+                                                    (s) => s.count,
+                                                ),
+                                                1,
+                                            );
+                                            return performance.top_services.map(
+                                                (svc, idx) => (
+                                                    <Link
+                                                        key={svc.service_id}
+                                                        href={`/admin/servicios?service_id=${svc.service_id}`}
+                                                        className="block space-y-1 rounded-[2px] p-1.5 transition-colors hover:bg-[#1a1e26]"
+                                                    >
+                                                        <div className="flex items-center justify-between text-xs">
+                                                            <span className="font-semibold text-[#f9fafb]">
+                                                                {idx + 1}.{' '}
+                                                                {svc.name}
+                                                            </span>
+                                                            <span className="font-mono text-[#9ba3af] tabular-nums">
+                                                                {svc.count}{' '}
+                                                                servicios · $
+                                                                {svc.revenue.toFixed(
+                                                                    2,
+                                                                )}
+                                                            </span>
+                                                        </div>
+                                                        <div className="h-2 w-full overflow-hidden rounded-[2px] bg-[#0e1013]">
+                                                            <div
+                                                                className="h-full bg-[#f59e0b]"
+                                                                style={{
+                                                                    width: `${Math.round((svc.count / maxCount) * 100)}%`,
+                                                                }}
+                                                            />
+                                                        </div>
+                                                    </Link>
+                                                ),
+                                            );
+                                        })()}
+                                    </div>
+                                )}
+                            </div>
+
+                            {/* Barber Performance */}
+                            <div className="space-y-4 rounded-[4px] border border-[#262a34] bg-[#14171d] p-5">
+                                <div className="flex items-center justify-between">
+                                    <h3 className="flex items-center gap-2 font-display text-base font-bold text-[#f9fafb]">
+                                        <Users className="h-4 w-4 text-[#f59e0b]" />
+                                        Rendimiento por barbero
+                                    </h3>
+                                    <Link
+                                        href="/admin/barberos"
+                                        className="text-xs text-[#f59e0b] hover:underline"
+                                    >
+                                        Ver equipo
+                                    </Link>
+                                </div>
+
+                                {performance.barber_performance.length === 0 ? (
+                                    <p className="py-6 text-center text-xs text-[#717b8f]">
+                                        Sin actividad de barberos en este
+                                        periodo.
+                                    </p>
+                                ) : (
+                                    <div className="space-y-2.5">
+                                        {(() => {
+                                            const maxRev = Math.max(
+                                                ...performance.barber_performance.map(
+                                                    (b) => b.revenue,
+                                                ),
+                                                1,
+                                            );
+                                            return performance.barber_performance.map(
+                                                (b) => (
+                                                    <Link
+                                                        key={b.barber_id}
+                                                        href={`/admin/agenda?view=list&from=${performance.date_from}&to=${performance.date_to}&barber_id=${b.barber_id}`}
+                                                        className={`block space-y-1.5 rounded-[2px] border p-3 transition-colors ${
+                                                            b.is_top_earner
+                                                                ? 'border-[#f59e0b]/70 bg-[#f59e0b]/10'
+                                                                : 'border-[#262a34] bg-[#0e1013] hover:border-[#3d4452]'
+                                                        }`}
+                                                    >
+                                                        <div className="flex items-center justify-between gap-2 text-xs">
+                                                            <div className="flex items-center gap-2">
+                                                                <span className="font-semibold text-[#f9fafb]">
+                                                                    {b.name}
+                                                                </span>
+                                                                {b.is_top_earner && (
+                                                                    <span className="inline-flex items-center gap-1 rounded-[2px] bg-[#f59e0b] px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#0e1013]">
+                                                                        <Crown className="h-3 w-3" />
+                                                                        Mayor
+                                                                        recaudación
+                                                                    </span>
+                                                                )}
+                                                            </div>
+                                                            <span className="font-mono font-bold text-emerald-400 tabular-nums">
+                                                                $
+                                                                {b.revenue.toFixed(
+                                                                    2,
+                                                                )}
+                                                            </span>
+                                                        </div>
+                                                        <div className="h-1.5 w-full overflow-hidden rounded-[2px] bg-[#14171d]">
+                                                            <div
+                                                                className={`h-full ${
+                                                                    b.is_top_earner
+                                                                        ? 'bg-[#f59e0b]'
+                                                                        : 'bg-emerald-500'
+                                                                }`}
+                                                                style={{
+                                                                    width: `${Math.round((b.revenue / maxRev) * 100)}%`,
+                                                                }}
+                                                            />
+                                                        </div>
+                                                        <p className="font-mono text-[11px] text-[#9ba3af]">
+                                                            {b.services_count}{' '}
+                                                            servicios ·
+                                                            Propinas: $
+                                                            {b.tips_total.toFixed(
+                                                                2,
+                                                            )}
+                                                        </p>
+                                                    </Link>
+                                                ),
+                                            );
+                                        })()}
+                                    </div>
+                                )}
+                            </div>
+                        </div>
                     </div>
                 )}
             </div>

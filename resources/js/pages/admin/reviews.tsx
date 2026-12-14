@@ -40,11 +40,9 @@ export default function AdminReviews({
     const [replyText, setReplyText] = useState('');
 
     const handleFilter = (barberId: string) => {
-        router.get(
-            '/admin/resenas',
-            barberId ? { barber_id: barberId } : {},
-            { preserveState: true },
-        );
+        router.get('/admin/resenas', barberId ? { barber_id: barberId } : {}, {
+            preserveState: true,
+        });
     };
 
     const submitReply = (e: FormEvent, reviewId: number) => {
@@ -72,7 +70,8 @@ export default function AdminReviews({
                             Reseñas de clientes
                         </h1>
                         <p className="text-sm text-[#9ba3af]">
-                            Responde públicamente o modera calificaciones de los servicios.
+                            Responde públicamente o modera calificaciones de los
+                            servicios.
                         </p>
                     </div>
 
@@ -88,7 +87,9 @@ export default function AdminReviews({
                         </div>
 
                         <select
-                            value={selectedBarberId ? String(selectedBarberId) : ''}
+                            value={
+                                selectedBarberId ? String(selectedBarberId) : ''
+                            }
                             onChange={(e) => handleFilter(e.target.value)}
                             className="rounded-[2px] border border-[#262a34] bg-[#14171d] px-3 py-2 text-xs text-[#f9fafb]"
                         >

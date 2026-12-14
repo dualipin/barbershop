@@ -1,5 +1,11 @@
 import { Head } from '@inertiajs/react';
-import { DollarSign, Scissors, ShoppingBag, UserPlus, Users } from 'lucide-react';
+import {
+    DollarSign,
+    Scissors,
+    ShoppingBag,
+    UserPlus,
+    Users,
+} from 'lucide-react';
 import { useMemo, useState } from 'react';
 import QuickChargeCard, {
     type QuickChargeConfig,
@@ -40,9 +46,9 @@ export default function BarberWalkIn({
     recentUndoableSale,
 }: Props) {
     const [tab, setTab] = useState<'services' | 'products'>('services');
-    const [clientMode, setClientMode] = useState<'walk_in' | 'existing' | 'new'>(
-        'walk_in',
-    );
+    const [clientMode, setClientMode] = useState<
+        'walk_in' | 'existing' | 'new'
+    >('walk_in');
     const [clientSearch, setClientSearch] = useState('');
     const [selectedClientId, setSelectedClientId] = useState<number | null>(
         null,
@@ -203,8 +209,7 @@ export default function BarberWalkIn({
                     {clientMode === 'walk_in' && (
                         <p className="flex items-center gap-1.5 text-xs text-[#e2e4e9]">
                             <Users className="h-3.5 w-3.5 text-[#f59e0b]" />
-                            Se registrará como{' '}
-                            <strong>Cliente de paso</strong>.
+                            Se registrará como <strong>Cliente de paso</strong>.
                         </p>
                     )}
 
@@ -224,7 +229,9 @@ export default function BarberWalkIn({
                                     <button
                                         key={c.id}
                                         type="button"
-                                        onClick={() => setSelectedClientId(c.id)}
+                                        onClick={() =>
+                                            setSelectedClientId(c.id)
+                                        }
                                         className={`flex w-full items-center justify-between rounded-[2px] border px-2.5 py-1.5 text-left text-xs ${
                                             selectedClientId === c.id
                                                 ? 'border-[#f59e0b] bg-[#f59e0b]/15 text-[#f9fafb]'

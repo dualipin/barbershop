@@ -12,7 +12,6 @@ import {
     Package,
     Percent,
     Scissors,
-    Search,
     Settings,
     Sparkles,
     Star,
@@ -24,6 +23,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
+import AdminGlobalSearch from '@/components/admin-global-search';
 import NotificationsPopover from '@/components/notifications-popover';
 import type { SharedPageProps } from '@/types/auth';
 
@@ -82,7 +82,7 @@ const ADMIN_NAV_GROUPS: NavGroup[] = [
             },
             {
                 label: 'Servicios',
-                href: '/admin/modulo/servicios',
+                href: '/admin/servicios',
                 icon: Wrench,
             },
             {
@@ -109,7 +109,7 @@ const ADMIN_NAV_GROUPS: NavGroup[] = [
         items: [
             {
                 label: 'Reportes',
-                href: '/admin/modulo/reportes',
+                href: '/admin/reportes',
                 icon: BarChart3,
             },
             { label: 'Bitácora', href: '/admin/bitacora', icon: FileText },
@@ -298,15 +298,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
                         >
                             <Menu className="h-5 w-5" />
                         </button>
-                        <div className="relative hidden w-full max-w-sm sm:block">
-                            <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#717b8f]" />
-                            <input
-                                type="search"
-                                placeholder="Buscador global (Fase 2)..."
-                                disabled
-                                className="w-full cursor-not-allowed rounded-[2px] border border-[#262a34] bg-[#0e1013] py-1.5 pr-3 pl-9 text-sm text-[#9ba3af] opacity-70 placeholder:text-[#717b8f]"
-                            />
-                        </div>
+                        <AdminGlobalSearch />
                     </div>
 
                     <div className="flex items-center gap-3">

@@ -45,6 +45,12 @@ class AuditLogController extends Controller
             'users' => User::query()
                 ->orderBy('name')
                 ->get(['id', 'name', 'username', 'role']),
+            'actionTypes' => AuditLog::query()
+                ->select('action')
+                ->distinct()
+                ->orderBy('action')
+                ->pluck('action')
+                ->values(),
         ]);
     }
 }

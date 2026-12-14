@@ -1,12 +1,5 @@
 import { router, usePage } from '@inertiajs/react';
-import {
-    Minus,
-    Package,
-    Plus,
-    ShoppingBag,
-    Trash2,
-    X,
-} from 'lucide-react';
+import { Minus, Package, Plus, ShoppingBag, Trash2, X } from 'lucide-react';
 import type { CartItem } from '@/lib/cart';
 import type { SharedPageProps } from '@/types/auth';
 
@@ -44,10 +37,7 @@ export default function CartDrawer({
 
     return (
         <div className="fixed inset-0 z-50 flex justify-end">
-            <div
-                className="fixed inset-0 bg-black/70"
-                onClick={onClose}
-            />
+            <div className="fixed inset-0 bg-black/70" onClick={onClose} />
             <aside className="relative z-10 flex h-full w-full max-w-md flex-col border-l border-[#262a34] bg-[#14171d] text-[#e2e4e9]">
                 <div className="flex items-center justify-between border-b border-[#262a34] px-5 py-4">
                     <div className="flex items-center gap-2">
@@ -74,7 +64,8 @@ export default function CartDrawer({
                                 Tu carrito está vacío
                             </p>
                             <p className="text-xs text-[#9ba3af]">
-                                Agrega productos de la tienda sin necesidad de iniciar sesión.
+                                Agrega productos de la tienda sin necesidad de
+                                iniciar sesión.
                             </p>
                         </div>
                     ) : (

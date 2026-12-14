@@ -9,12 +9,15 @@ use App\Http\Controllers\Admin\BarberAbsenceController as AdminBarberAbsenceCont
 use App\Http\Controllers\Admin\CashRegisterController;
 use App\Http\Controllers\Admin\ClientController as AdminClientController;
 use App\Http\Controllers\Admin\GalleryController;
+use App\Http\Controllers\Admin\GlobalSearchController;
 use App\Http\Controllers\Admin\InventoryController;
 use App\Http\Controllers\Admin\OnboardingController;
 use App\Http\Controllers\Admin\OrderController;
 use App\Http\Controllers\Admin\PromotionController;
+use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Admin\ReviewController;
 use App\Http\Controllers\Admin\SaleController;
+use App\Http\Controllers\Admin\ServiceController;
 use App\Http\Controllers\Admin\SettingsController as AdminSettingsController;
 use App\Http\Controllers\Admin\SettlementController;
 use App\Http\Controllers\Admin\WalkInController;
@@ -152,6 +155,7 @@ Route::prefix('admin')
 
         // Phase 2 Admin Operations: Agenda, Barbers/Absences, Clients
         Route::get('agenda', [AgendaController::class, 'index'])->name('agenda.index');
+        Route::get('agenda/exportar/{format}', [AgendaController::class, 'export'])->name('agenda.export');
         Route::post('agenda/citas', [AgendaController::class, 'storeAppointment'])->name('agenda.appointments.store');
         Route::patch('agenda/citas/{appointment}', [AgendaController::class, 'updateAppointment'])->name('agenda.appointments.update');
         Route::post('agenda/citas/{appointment}/cancelar', [AgendaController::class, 'cancelAppointment'])->name('agenda.appointments.cancel');
@@ -186,6 +190,7 @@ Route::prefix('admin')
         Route::post('caja/cerrar', [CashRegisterController::class, 'close'])->name('cash.close');
 
         Route::get('liquidacion', [SettlementController::class, 'index'])->name('settlements.index');
+        Route::get('liquidacion/exportar/{format}', [SettlementController::class, 'export'])->name('settlements.export');
         Route::post('liquidacion/calcular', [SettlementController::class, 'calculate'])->name('settlements.calculate');
         Route::patch('liquidacion/{settlement}/monto', [SettlementController::class, 'adjustAmount'])->name('settlements.adjust');
         Route::post('liquidacion/{settlement}/pagar', [SettlementController::class, 'markPaid'])->name('settlements.pay');
@@ -195,11 +200,24 @@ Route::prefix('admin')
         Route::post('asistencia/corregir', [AttendanceController::class, 'adjust'])->name('attendance.adjust');
 
         Route::get('clientes', [AdminClientController::class, 'index'])->name('clients.index');
+        Route::get('clientes/exportar/{format}', [AdminClientController::class, 'export'])->name('clients.export');
+        Route::post('clientes/fusionar', [AdminClientController::class, 'merge'])->name('clients.merge');
         Route::get('clientes/{client}', [AdminClientController::class, 'show'])->name('clients.show');
         Route::post('clientes/{client}/reactivar', [AdminClientController::class, 'reactivate'])->name('clients.reactivate');
 
         // Read-only Audit Log (Bitácora)
         Route::get('bitacora', [AuditLogController::class, 'index'])->name('audit-logs.index');
+
+        // Phase 5: Services, Reports & Exports
+        Route::get('servicios', [ServiceController::class, 'index'])->name('services.index');
+        Route::post('servicios', [ServiceController::class, 'store'])->name('services.store');
+        Route::patch('servicios/{service}', [ServiceController::class, 'update'])->name('services.update');
+        Route::patch('servicios/{service}/estado', [ServiceController::class, 'toggleActive'])->name('services.toggle');
+
+        Route::get('reportes', [ReportController::class, 'index'])->name('reports.index');
+        Route::get('reportes/exportar/pdf', [ReportController::class, 'exportPdf'])->name('reports.export.pdf');
+        Route::get('reportes/exportar/excel', [ReportController::class, 'exportExcel'])->name('reports.export.excel');
+        Route::get('buscar', GlobalSearchController::class)->name('search');
 
         // Admin Settings & Password
         Route::get('configuracion', [AdminSettingsController::class, 'edit'])->name('settings.edit');
@@ -208,6 +226,7 @@ Route::prefix('admin')
         Route::post('configuracion/correo', [AdminSettingsController::class, 'updateMail'])->name('settings.mail');
         Route::post('configuracion/descuentos', [AdminSettingsController::class, 'updateDiscountsAndBank'])->name('settings.discounts');
         Route::post('configuracion/tienda', [AdminSettingsController::class, 'updateStoreSettings'])->name('settings.store');
+        Route::post('configuracion/comercial', [AdminSettingsController::class, 'updateCommercial'])->name('settings.commercial');
 
         // Phase 4 Admin Operations: Inventory, Orders, Promotions, Gallery, Reviews
         Route::get('inventario', [InventoryController::class, 'index'])->name('inventory.index');

@@ -56,6 +56,9 @@ class SettingsController extends Controller
                 'unpaid_order_expiry_hours' => (int) $this->settings->get('store.unpaid_order_expiry_hours', 48),
                 'zones' => ShippingZone::query()->orderBy('id')->get(['id', 'name', 'cost', 'is_active']),
             ],
+            'commercialSettings' => [
+                'monthly_revenue_goal' => (float) $this->settings->get('commercial.monthly_revenue_goal', 0),
+            ],
             'onboarding' => [
                 'completed' => (bool) $this->settings->get('onboarding.completed', false),
                 'completedSteps' => $this->settings->get('onboarding.completed_steps', []),
@@ -214,5 +217,27 @@ class SettingsController extends Controller
         );
 
         return back()->with('success', 'Reglas de tienda y envíos guardadas.');
+    }
+
+    public function updateCommercial(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'monthly_revenue_goal' => ['required', 'numeric', 'min:0', 'max:99999999'],
+        ]);
+
+        $oldGoal = (float) $this->settings->get('commercial.monthly_revenue_goal', 0);
+        $newGoal = round((float) $validated['monthly_revenue_goal'], 2);
+
+        $this->settings->set('commercial.monthly_revenue_goal', $newGoal, SettingType::Decimal, 'commercial');
+
+        $this->auditLog->record(
+            'settings.commercial_updated',
+            "Se actualizó la meta mensual de ingresos a \${$newGoal}.",
+            oldValues: ['monthly_revenue_goal' => $oldGoal],
+            newValues: ['monthly_revenue_goal' => $newGoal],
+            actor: $request->user(),
+        );
+
+        return back()->with('success', 'Meta mensual de ingresos guardada.');
     }
 }

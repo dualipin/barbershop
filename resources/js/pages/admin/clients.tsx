@@ -1,5 +1,12 @@
-import { Head, Link, router } from '@inertiajs/react';
-import { AlertTriangle, CheckCircle2, Search, Users } from 'lucide-react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
+import {
+    AlertTriangle,
+    CheckCircle2,
+    GitMerge,
+    Search,
+    Users,
+    X,
+} from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 
 type ClientRow = {
@@ -26,6 +33,19 @@ export default function AdminClients({
     onlySuspended,
 }: Props) {
     const [query, setQuery] = useState(search);
+    const [showMergeModal, setShowMergeModal] = useState(false);
+
+    const mergeForm = useForm({
+        source_client_id: clients[0]?.id ? String(clients[0].id) : '',
+        target_client_id: clients[1]?.id ? String(clients[1].id) : '',
+    });
+
+    const handleMergeSubmit = (e: FormEvent) => {
+        e.preventDefault();
+        mergeForm.post('/admin/clientes/fusionar', {
+            onSuccess: () => setShowMergeModal(false),
+        });
+    };
 
     const submitFilter = (e?: FormEvent, nextSuspended = onlySuspended) => {
         e?.preventDefault();
@@ -41,14 +61,40 @@ export default function AdminClients({
             <Head title="Clientes — Administrador" />
 
             <div className="space-y-6">
-                <div>
-                    <h1 className="font-display text-2xl font-bold text-[#f9fafb]">
-                        Clientes
-                    </h1>
-                    <p className="text-xs text-[#9ba3af]">
-                        Directorio de clientes, historial de faltas y
-                        reactivación de reservas en línea.
-                    </p>
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div>
+                        <h1 className="font-display text-2xl font-bold text-[#f9fafb]">
+                            Clientes
+                        </h1>
+                        <p className="text-xs text-[#9ba3af]">
+                            Directorio de clientes, historial de faltas y
+                            reactivación de reservas en línea.
+                        </p>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                        <a
+                            href={`/admin/clientes/exportar/pdf?search=${encodeURIComponent(query)}&suspended=${onlySuspended ? '1' : ''}`}
+                            className="rounded-[2px] border border-[#3d4452] bg-[#1a1e26] px-3 py-2 text-xs font-semibold text-[#e2e4e9] hover:border-[#f59e0b]"
+                        >
+                            Exportar PDF
+                        </a>
+                        <a
+                            href={`/admin/clientes/exportar/xlsx?search=${encodeURIComponent(query)}&suspended=${onlySuspended ? '1' : ''}`}
+                            className="rounded-[2px] border border-[#3d4452] bg-[#1a1e26] px-3 py-2 text-xs font-semibold text-[#e2e4e9] hover:border-[#f59e0b]"
+                        >
+                            Exportar Excel
+                        </a>
+                        {clients.length >= 2 && (
+                            <button
+                                type="button"
+                                onClick={() => setShowMergeModal(true)}
+                                className="inline-flex items-center gap-1.5 rounded-[2px] bg-[#f59e0b] px-3.5 py-2 text-xs font-bold text-[#0e1013] hover:bg-[#d97706]"
+                            >
+                                <GitMerge className="h-3.5 w-3.5" />
+                                Fusionar clientes
+                            </button>
+                        )}
+                    </div>
                 </div>
 
                 <form
@@ -155,6 +201,107 @@ export default function AdminClients({
                     </div>
                 )}
             </div>
+
+            {showMergeModal && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
+                    <form
+                        onSubmit={handleMergeSubmit}
+                        className="w-full max-w-md space-y-4 rounded-[4px] border border-[#262a34] bg-[#14171d] p-5"
+                    >
+                        <div className="flex items-center justify-between border-b border-[#262a34] pb-3">
+                            <h2 className="flex items-center gap-2 font-display text-base font-bold text-[#f9fafb]">
+                                <GitMerge className="h-4 w-4 text-[#f59e0b]" />
+                                Fusionar perfiles de clientes
+                            </h2>
+                            <button
+                                type="button"
+                                onClick={() => setShowMergeModal(false)}
+                                className="text-[#9ba3af] hover:text-[#f9fafb]"
+                            >
+                                <X className="h-4 w-4" />
+                            </button>
+                        </div>
+
+                        <p className="text-xs text-[#9ba3af]">
+                            Se transferirán todas las citas, ventas, pedidos,
+                            reseñas, acompañantes y faltas del perfil duplicado
+                            al perfil principal. Esta acción queda registrada en
+                            Bitácora.
+                        </p>
+
+                        <div className="space-y-3">
+                            <div>
+                                <label className="mb-1 block text-xs font-semibold text-[#e2e4e9]">
+                                    Perfil duplicado (se absorberá)
+                                </label>
+                                <select
+                                    value={mergeForm.data.source_client_id}
+                                    onChange={(e) =>
+                                        mergeForm.setData(
+                                            'source_client_id',
+                                            e.target.value,
+                                        )
+                                    }
+                                    className="h-9 w-full rounded-[2px] border border-[#262a34] bg-[#0e1013] px-2.5 text-xs text-[#f9fafb]"
+                                >
+                                    {clients.map((c) => (
+                                        <option key={c.id} value={c.id}>
+                                            {c.name} (
+                                            {c.phone || c.email || `#${c.id}`})
+                                            {c.is_provisional
+                                                ? ' [Provisional]'
+                                                : ''}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+
+                            <div>
+                                <label className="mb-1 block text-xs font-semibold text-[#e2e4e9]">
+                                    Perfil principal (se conserva)
+                                </label>
+                                <select
+                                    value={mergeForm.data.target_client_id}
+                                    onChange={(e) =>
+                                        mergeForm.setData(
+                                            'target_client_id',
+                                            e.target.value,
+                                        )
+                                    }
+                                    className="h-9 w-full rounded-[2px] border border-[#262a34] bg-[#0e1013] px-2.5 text-xs text-[#f9fafb]"
+                                >
+                                    {clients.map((c) => (
+                                        <option key={c.id} value={c.id}>
+                                            {c.name} (
+                                            {c.phone || c.email || `#${c.id}`})
+                                            {c.is_provisional
+                                                ? ' [Provisional]'
+                                                : ''}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+                        </div>
+
+                        <div className="flex justify-end gap-2 pt-2">
+                            <button
+                                type="button"
+                                onClick={() => setShowMergeModal(false)}
+                                className="rounded-[2px] border border-[#3d4452] bg-[#1a1e26] px-4 py-2 text-xs font-semibold text-[#e2e4e9]"
+                            >
+                                Cancelar
+                            </button>
+                            <button
+                                type="submit"
+                                disabled={mergeForm.processing}
+                                className="rounded-[2px] bg-[#f59e0b] px-4 py-2 text-xs font-bold text-[#0e1013] hover:bg-[#d97706]"
+                            >
+                                Confirmar fusión
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            )}
         </>
     );
 }
